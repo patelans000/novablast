@@ -42,7 +42,7 @@
     UPDATE: BULLETS        — move bullets, cull off-screen
     DIFFICULTY             — dino-style score-tier system
     UPDATE: ENEMIES        — spawn + move + cull
-    UPDATE: ASTEROIDS      — spawn + spin + move + cull
+    UPDATE: ASTEROIDS      — spawn + spin + move + cull (unlocks later)
     COLLISION DETECTION    — bullet/enemy, bullet/asteroid, player hits
     HUD UPDATE             — score + lives display
     MAIN LOOP              — requestAnimationFrame game loop
@@ -55,22 +55,33 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
 /* ============================================================
+   CUSTOM FONT — FluxDemo (embedded base64, no external file)
+   Applied to: HUD score numbers + game over score display
+   ============================================================ */
+@font-face {
+  font-family: 'FluxDemo';
+  src: url('FluxDemo.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* ============================================================
    COLOUR PALETTE
    Change any hex here and it ripples through the whole game.
    ============================================================ */
 :root {
-  --color-bg:        #1a1035;  /* deep space navy — main background */
-  --color-bg-panel:  #261848;  /* slightly lighter — dialogue / UI panels */
-  --color-border:    #d4b8f0;  /* lilac — borders, outlines */
-  --color-text:      #fff0f8;  /* soft white — all main text */
-  --color-text-dim:  #b89cc8;  /* muted lilac — labels, secondary text */
-  --color-primary:   #f5a7c7;  /* bubblegum pink — buttons, player ship */
-  --color-secondary: #d4b8f0;  /* lilac — bullets, cockpit */
-  --color-mint:      #a8e6cf;  /* mint — enemy hit flash colour */
-  --color-peach:     #ffcba4;  /* peach — engine flames */
-  --color-danger:    #ff8fab;  /* hot pink — damage flash, hearts */
-  --color-star:      #f5a7c7;  /* pink — bright stars */
-  --color-warning:   #ffcba4;  /* peach — dialogue name label */
+  --color-bg:        #090719;
+  --color-bg-panel:  #261848;
+  --color-border:    #d4b8f0;
+  --color-text:      #fff0f8;
+  --color-text-dim:  #b89cc8;
+  --color-primary:   #f5a7c7;
+  --color-secondary: #d4b8f0;
+  --color-mint:      #a8e6cf;
+  --color-peach:     #ffcba4;
+  --color-danger:    #ff8fab;
+  --color-star:      #f5a7c7;
+  --color-warning:   #ffcba4;
 }
 
 /* ============================================================
@@ -84,15 +95,13 @@ html, body {
   width: 100%;
   height: 100%;
   background: var(--color-bg);
-  overflow: hidden;                        /* no scrollbars ever */
+  overflow: hidden;
   font-family: 'Press Start 2P', monospace;
   color: var(--color-text);
 }
 
 /* ============================================================
    SCREEN SYSTEM
-   All screens stack in the same position. Only the one with
-   class="active" is visible. showScreen() in JS controls this.
    ============================================================ */
 #app {
   position: relative;
@@ -113,61 +122,78 @@ html, body {
   align-items: center;
   justify-content: center;
 }
-.screen.active { display: flex; } /* JS adds/removes this */
+.screen.active { display: flex; }
 
 /* ============================================================
    TITLE SCREEN
    ============================================================ */
-#title-screen { gap: 40px; }
-
-/* LOGO PLACEHOLDER (520×160px)
-   When you have your Nova Blast logo PNG, replace this div with:
-   <img src="logo.png" width="520" height="160" alt="Nova Blast">
-   Or set background: url('logo.png') center/contain no-repeat;
-   on #logo-placeholder and remove the <h1> inside it. */
-#logo-placeholder {
-  width: min(80vw, 520px);
-  height: 160px;
-  border: 4px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 16px;
-  /* striped placeholder pattern — remove when you add the real logo */
-  background: repeating-linear-gradient(
-    45deg,
-    var(--color-bg-panel), var(--color-bg-panel) 10px,
-    #1f1240 10px, #1f1240 20px
-  );
-}
-#logo-placeholder h1 {
-  font-size: clamp(16px, 4vw, 28px);
-  line-height: 1.6;
-  color: var(--color-primary);
-  text-shadow: 3px 3px 0 #000;
-  margin: 0;
+#title-screen {
+  gap: 40px;
+  background-color: #090719;
+  background-image: url('space-bg-recolored.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-/* ============================================================
-   BUTTON STYLES
-   .btn       — big button (START, RETRY)
-   .btn-small — small button (SKIP)
-   ============================================================ */
+/* Logo — scales to fit, never overflows */
+#title-logo {
+  width: min(118vw, 1100px);
+  height: auto;
+  display: block;
+  filter:
+    drop-shadow(0 0 7px rgba(245, 167, 199, 0.85))
+    drop-shadow(0 0 20px rgba(212, 184, 240, 0.65));
+  animation: logoFloat 3.8s ease-in-out infinite;
+}
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+#start-btn img {
+  max-width: min(42vw, 190px);
+}
+
+/* ── IMAGE BUTTONS ──────────────────────────────────────────
+   All three button images (start, skip, retry) use this class.
+   The image inside scales naturally — no hardcoded w/h on the
+   <img> tag, just max-width here so it never overflows. */
+.image-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: block;         /* block so it doesn't have inline gaps */
+  line-height: 0;         /* remove any baseline space under the img */
+}
+.image-btn img {
+  display: block;
+  width: auto;            /* let the image use its natural aspect ratio */
+  height: auto;
+  max-width: min(60vw, 280px); /* caps width so it fits on small screens */
+  transition: transform 0.08s ease;
+}
+.image-btn:active img,
+.image-btn.pressed img {
+  transform: translateY(4px) scaleY(0.97);
+}
+
+/* Fallback .btn for anywhere you still want a coded button */
 .btn {
   font-family: 'Press Start 2P', monospace;
   font-size: 16px;
   padding: 16px 32px;
   background: var(--color-primary);
-  color: #1a1035;                /* dark text on pink bg */
+  color: #1a1035;
   border: none;
-  border-bottom: 6px solid #c0607e; /* pressed shadow */
+  border-bottom: 6px solid #c0607e;
   cursor: pointer;
   letter-spacing: 1px;
 }
 .btn:active {
   border-bottom-width: 2px;
-  transform: translateY(4px);   /* little press-down effect */
+  transform: translateY(4px);
 }
 .btn-small {
   font-size: 10px;
@@ -177,138 +203,329 @@ html, body {
 
 /* ============================================================
    CUTSCENE SCREEN
-   Layout: dialogue box on the left, Nova portrait floating
-   off the bottom-right corner of the box.
    ============================================================ */
 #cutscene-screen {
   width: 100%;
   height: 100%;
   justify-content: center;
   position: relative;
+  background-color: #090719;
+  background-image: url('space-bg-recolored.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-/* Stage is the container for the dialogue box + portrait.
-   Portrait is positioned absolutely relative to this. */
 #cutscene-stage {
   position: relative;
   width: min(90vw, 640px);
-  margin-top: -40px; /* nudge the whole thing up a bit */
+  margin-top: -40px;
 }
 
-/* Dialogue box — text stays left, right side reserved for Nova */
 #dialogue-box {
   width: 100%;
   min-height: 140px;
   background: var(--color-bg-panel);
   border: 4px solid var(--color-border);
   padding: 20px;
-  padding-right: 260px;   /* ← keeps text from going under Nova */
-  padding-bottom: 40px;   /* ← space for the ▼ prompt */
+  padding-right: 260px;
+  padding-bottom: 40px;
   font-size: 12px;
   line-height: 2;
-  position: relative;     /* needed so portrait's absolute pos works */
+  position: relative;
 }
 
-/* NOVA PORTRAIT PLACEHOLDER (320×400px)
-   When your Nova PNG is ready, replace the <span> inside
-   #cutscene-portrait with:
-   <img src="portrait.png" style="width:100%;height:100%;object-fit:contain;">
-   Then remove border-radius:50% and the dashed border from this rule. */
+/* Nova's portrait sits beside the dialogue box. */
 #cutscene-portrait {
   position: absolute;
-  top: -60px;       /* how far she pokes above the dialogue box */
-  bottom: -60px;    /* how far she pokes below */
-  right: -50px;     /* how far she hangs off the right edge */
-  width: 260px;
-  border: 4px dashed var(--color-border); /* placeholder outline — remove with real art */
-  border-radius: 50%;                      /* placeholder circle — remove with real art */
-  background: #05070f;                     /* placeholder bg — remove with real art */
+  top: 70%;
+  right: -30px;
+  width: min(42vw, 320px);
+  height: min(64vh, 450px);
+  transform: translateY(-50%) rotate(12deg);
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  font-size: 10px;
-  line-height: 1.7;
-  color: var(--color-text-dim);
-  transform: rotate(12deg);   /* slight tilt — keep or adjust with real art */
   z-index: 1;
-  pointer-events: none;       /* clicks pass through to dialogue box */
+  pointer-events: none;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(-50%) rotate(12deg) translateY(0); }
+  50%       { transform: translateY(-50%) rotate(12deg) translateY(-20px); }
+}
+#cutscene-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
 }
 
-/* Speaker name above the dialogue text (e.g. "NOVA") */
 #dialogue-name {
   color: var(--color-warning);
   margin-bottom: 10px;
   display: block;
+  font-size: 14px;
 }
-
-/* The actual typed text */
 #dialogue-text {
   color: var(--color-text);
   white-space: pre-wrap;
 }
-
-/* Blinking "continue" prompt bottom-left of dialogue box */
 #dialogue-continue {
   position: absolute;
   bottom: 10px;
   left: 16px;
-  font-size: 10px;
+  font-size: 8px;
   color: var(--color-text-dim);
   animation: blink 1s infinite step-end;
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* SKIP button — absolute top-right of the screen */
 #skip-btn {
   position: absolute;
   top: 20px;
   right: 20px;
+  z-index: 3;
+}
+/* Skip button image slightly smaller than start */
+#skip-btn img {
+  max-width: min(30vw, 140px);
 }
 
 /* ============================================================
    GAME SCREEN
    ============================================================ */
-#game-screen { width: 100%; height: 100%; }
+#game-screen {
+  width: 100%;
+  height: 100%;
+  background: #090719;
+}
 
-/* Canvas scales to window via JS resizeCanvas().
-   image-rendering: pixelated keeps sprites sharp when scaled. */
 #game-canvas {
   display: block;
-  background: var(--color-bg);
+  background: #090719;
   image-rendering: pixelated;
 }
 
-/* HUD overlay — sits on top of the canvas, pointer-events off
-   so it doesn't block mouse clicks on the canvas */
 #hud {
   position: absolute;
   top: 16px;
   left: 0;
   right: 0;
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 0 24px;
   font-size: 12px;
   pointer-events: none;
 }
 
-/* Lives display (left side) — currently ♥ ♥ ♥ text
-   TO SWAP: replace ♥ characters with
-   <img src="heart.png" width="16" height="16"> per life in updateHUD() */
-#hud .lives { color: var(--color-danger); letter-spacing: 6px; }
+#hud .lives {
+  color: var(--color-danger);
+  letter-spacing: 6px;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(4px);
+}
+/* Heart images in HUD */
+#hud .lives img {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
 
-/* Score box (right side) */
-#hud .score-box { text-align: right; color: var(--color-text); }
-#hud .score-box .label { color: var(--color-text-dim); font-size: 9px; }
+#hud .score-box {
+  text-align: right;
+  color: var(--color-primary);
+  font-family: 'FluxDemo', monospace;
+}
+#hud .score-box .label {
+  color: var(--color-peach);
+  font-size: 9px;
+  font-family: 'Press Start 2P', monospace;
+}
 
 /* ============================================================
    GAME OVER SCREEN
    ============================================================ */
-#gameover-screen { gap: 24px; }
-#gameover-screen h2 { color: var(--color-danger); font-size: 22px; }
-#gameover-screen p  { font-size: 12px; color: var(--color-text-dim); line-height: 2; }
-#final-score, #final-high { color: var(--color-primary); }
+#gameover-screen {
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  background-color: #090719;
+  background-image: url('space-bg-recolored.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+#gameover-card {
+  background: var(--color-bg-panel);
+  border: 3px solid var(--color-border);
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  width: min(90vw, 360px);
+}
+
+#gameover-screen h2 {
+  color: var(--color-primary);
+  font-size: 18px;
+  margin: 0;
+  letter-spacing: 2px;
+}
+
+#gameover-scores {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-bottom: 12px;
+}
+.score-row:last-child { padding-bottom: 0; }
+
+.score-row .score-label {
+  font-size: 16px;
+  color: var(--color-text-dim);
+  letter-spacing: 1px;
+}
+.score-row .score-value {
+  font-family: 'FluxDemo', monospace;
+  font-size: 32px;
+  color: var(--color-primary);
+  line-height: 1;
+}
+.score-row.best .score-label { color: var(--color-border); }
+.score-row.best .score-value { color: var(--color-border); font-size: 36px; }
+
+/* Retry button in game over card — slightly smaller than start */
+#restart-btn img {
+  max-width: min(46vw, 180px);
+}
+
+@media (min-width: 600px) {
+  /* Slightly smaller than the base mobile-first size (min(118vw, 1100px))
+     so it doesn't dominate the screen on wider desktop viewports. */
+  #title-logo {
+    width: min(70vw, 820px);
+  }
+
+  #cutscene-stage {
+    width: min(88vw, 1100px);
+    margin-top: -20px;
+    margin-left: auto;
+    margin-right: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 64%) minmax(0, 36%);
+    align-items: center;
+  }
+
+  #dialogue-box {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 82%;
+    min-height: 240px;
+    padding: 30px clamp(140px, 20vw, 260px) 52px 34px;
+    font-size: clamp(14px, 2vw, 20px);
+    line-height: 1.7;
+    z-index: 1;
+  }
+
+  #dialogue-text {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  #dialogue-name {
+    font-size: clamp(16px, 1.8vw, 22px);
+  }
+
+  #cutscene-portrait {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 125%;
+    height: min(92vh, 640px);
+    justify-self: start;
+    margin-left: -20%;
+    transform: none;
+    animation: floatDesktop 3s ease-in-out infinite;
+    z-index: 2;
+  }
+
+  @keyframes floatDesktop {
+    0%, 100% { transform: rotate(12deg) translateY(0); }
+    50%       { transform: rotate(12deg) translateY(-12px); }
+  }
+
+  #dialogue-name {
+    margin-bottom: 16px;
+  }
+
+  #dialogue-continue {
+    bottom: 14px;
+    left: 26px;
+    font-size: 10px;
+  }
+
+  #skip-btn img {
+    max-width: min(12vw, 110px);
+  }
+}
+
+@media (max-width: 599px) {
+  #title-logo {
+    width: min(96vw, 620px);
+  }
+
+  #cutscene-stage {
+    width: min(94vw, 640px);
+    margin-top: 0;
+  }
+
+  #dialogue-box {
+    width: 92%;
+    min-height: 170px;
+    padding: 20px 120px 42px 18px;
+    font-size: 10px;
+    line-height: 1.8;
+  }
+
+  #cutscene-portrait {
+    top: 64%;
+    right: -5px;
+    width: min(58vw, 260px);
+    height: min(62vh, 420px);
+  }
+
+  #dialogue-continue {
+    bottom: 8px;
+    left: 14px;
+    font-size: 7px;
+  }
+
+  #skip-btn {
+    top: 12px;
+    right: 12px;
+  }
+
+  #skip-btn img {
+    max-width: min(28vw, 120px);
+  }
+}
 </style>
 </head>
 <body>
@@ -317,45 +534,43 @@ html, body {
 
   <!-- ============================================================
     TITLE SCREEN
-    Shows: Nova Blast logo + START button
-    START button → startCutscene()
+    Shows: Nova Blast logo + START button image
+    Swap logo.png and start-button.png for your real files.
+    The images scale automatically — no hardcoded w/h needed.
     ============================================================ -->
   <div id="title-screen" class="screen active">
 
-    <!-- LOGO — replace this whole div with your real logo image -->
-    <div id="logo-placeholder">
-      <h1>NOVA<br>BLAST</h1>
-    </div>
+    <!-- LOGO — scales to fit, never overflows -->
+    <img id="title-logo" src="nova blast logo.png" alt="Nova Blast">
 
-    <button class="btn" id="start-btn">START</button>
+    <!-- START button — just drop in your PNG, it scales itself -->
+    <button class="image-btn" id="start-btn">
+      <img src="start button.png" alt="START">
+    </button>
+
   </div>
 
 
   <!-- ============================================================
     CUTSCENE SCREEN
-    Shows: Nova portrait + typewriter dialogue + SKIP button
-    Click dialogue box or press Space → advanceDialogue()
-    SKIP button → skips straight to startGame()
-    Edit dialogue lines in CONFIG.dialogue.lines in the JS below
     ============================================================ -->
   <div id="cutscene-screen" class="screen">
 
-    <!-- SKIP button — always visible top-right -->
-    <button class="btn btn-small" id="skip-btn">SKIP ▶</button>
+    <button class="image-btn" id="skip-btn">
+      <img src="skip button.png" alt="SKIP">
+    </button>
 
-    <!-- Stage wraps both the dialogue box and Nova's portrait -->
     <div id="cutscene-stage">
 
-      <!-- Dialogue box — click to advance lines -->
       <div id="dialogue-box">
-        <span id="dialogue-name">NOVA</span>   <!-- speaker name -->
-        <div id="dialogue-text"></div>          <!-- typewriter text goes here -->
-        <div id="dialogue-continue">▼ click / press space</div>
+        <span id="dialogue-name">NOVA</span>
+        <div id="dialogue-text"></div>
+        <div id="dialogue-continue">▼ click to continue</div>
       </div>
 
-      <!-- Nova portrait — replace <span> with <img src="portrait.png"> -->
+      <!-- Nova portrait -->
       <div id="cutscene-portrait">
-        <span>[ Nova<br>portrait<br>here ]</span>
+        <img src="nova drawing.png" alt="Nova">
       </div>
 
     </div>
@@ -364,43 +579,45 @@ html, body {
 
   <!-- ============================================================
     GAME SCREEN
-    Shows: the canvas + HUD overlay
-    All gameplay draws onto #game-canvas via the JS game loop
     ============================================================ -->
   <div id="game-screen" class="screen">
 
     <canvas id="game-canvas"></canvas>
 
-    <!-- HUD — overlaid on top of canvas, not part of the canvas draw -->
     <div id="hud">
-
-      <!-- Lives — left side. updateHUD() rewrites this. -->
       <div class="lives" id="lives-display">♥ ♥ ♥</div>
-
-      <!-- Score — right side, stacked high score above current -->
       <div class="score-box">
         <div class="label">HIGH SCORE</div>
-        <div id="high-score-display">0</div>
+        <div id="high-score-display" style="font-size:28px;line-height:1.2;">0</div>
         <div class="label" style="margin-top:8px;">SCORE</div>
-        <div id="score-display">0</div>
+        <div id="score-display" style="font-size:28px;line-height:1.2;">0</div>
       </div>
-
     </div>
+
   </div>
 
 
   <!-- ============================================================
     GAME OVER SCREEN
-    Shows: final score + high score + RETRY button
-    RETRY button → startGame() (skips cutscene, goes straight in)
     ============================================================ -->
   <div id="gameover-screen" class="screen">
-    <h2>GAME OVER</h2>
-    <p>
-      SCORE &nbsp;&nbsp;: <span id="final-score">0</span><br>
-      BEST &nbsp;&nbsp;&nbsp;: <span id="final-high">0</span>
-    </p>
-    <button class="btn" id="restart-btn">RETRY</button>
+    <div id="gameover-card">
+      <h2>GAME OVER</h2>
+      <div id="gameover-scores">
+        <div class="score-row">
+          <span class="score-label">SCORE</span>
+          <span class="score-value" id="final-score">0</span>
+        </div>
+        <div class="score-row best">
+          <span class="score-label">BEST</span>
+          <span class="score-value" id="final-high">0</span>
+        </div>
+      </div>
+      <!-- RETRY button — scales itself -->
+      <button class="image-btn" id="restart-btn">
+        <img src="retry button.png" alt="RETRY">
+      </button>
+    </div>
   </div>
 
 </div><!-- /#app -->
@@ -408,54 +625,83 @@ html, body {
 
 <script>
 /* ============================================================
-   CONFIG
-   Every number you'd want to tweak is in here.
-   Nothing in the game logic is hardcoded — it all reads from CONFIG.
+   IMAGE BUTTON PRESS EFFECT
+   Works on all .image-btn elements automatically.
+   ============================================================ */
+document.querySelectorAll('.image-btn').forEach(btn => {
+  btn.addEventListener('mousedown',  () => btn.classList.add('pressed'));
+  btn.addEventListener('mouseup',    () => btn.classList.remove('pressed'));
+  btn.addEventListener('mouseleave', () => btn.classList.remove('pressed'));
+  /* Touch support */
+  btn.addEventListener('touchstart', () => btn.classList.add('pressed'),    { passive: true });
+  btn.addEventListener('touchend',   () => btn.classList.remove('pressed'), { passive: true });
+});
+
+
+/* ============================================================
+   GAME ASSET IMAGES
+   Add your file names here. Errors are silently caught so the
+   game still runs even if a file is missing.
+   ============================================================ */
+function loadImg(src) {
+  const img = new Image();
+  img.src = src;
+  img.onerror = () => console.warn('Could not load:', src);
+  return img;
+}
+
+const playerShipImg    = loadImg('space ship.png');
+const alienImg1        = loadImg('alien 1.png');
+const alienImg2        = loadImg('alien 2.png');
+const alienImg3        = loadImg('alien 3.png');
+const asteroidBigImg   = loadImg('bigger asteroid.png');
+const asteroidSmallImg = loadImg('smaller asteroid.png');
+const asteroidBigHitImg = loadImg('bigger asteroid hit.png');
+const asteroidSmallHitImg = loadImg('smaller asteroid hit.png');
+const heartImg         = loadImg('heart life.png');
+
+
+/* ============================================================
+   CONFIG — every tunable number lives here
    ============================================================ */
 const CONFIG = {
 
-  /* Canvas internal resolution — the game always renders at this
-     size, then JS scales it up to fit the window. */
   canvas: { width: 480, height: 640 },
 
-  /* Player ship */
   player: {
-    width: 32,         /* sprite size in game pixels */
-    height: 32,
-    speed: 5,          /* pixels per frame left/right */
-    color: '#f5a7c7',  /* bubblegum pink (coded placeholder) */
-    fireCooldown: 250, /* ms between shots — lower = faster fire */
+    width: 36,
+    height: 36,
+    speed: 5,
+    color: '#f5a7c7',
+    fireCooldown: 250,
     startLives: 3,
-    startY: 640 - 60   /* vertical start position */
+    startY: 640 - 60
   },
 
-  /* Player bullet */
   bullet: {
     width: 4,
     height: 14,
-    speed: 9,          /* pixels per frame upward */
-    color: '#d4b8f0'   /* lilac */
+    speed: 9,
+    color: '#f5a7c7'
   },
 
-  /* ── DIFFICULTY TIERS (dino-game style) ──────────────────────
-     When score crosses a threshold, the next tier kicks in.
-     Add more tiers or adjust numbers to tune the difficulty curve.
-     enemySpeed    = pixels per frame downward
-     spawnInterval = ms between enemy spawns (lower = more enemies)
-     asteroidSpeed = pixels per frame downward */
+  /* Dino-style difficulty tiers.
+     Each tier is a bigger, more noticeable jump than the last —
+     enemy speed and spawn rate both ramp harder late-game, mirroring
+     how the Chrome dino run gets visibly faster/denser over time.
+     Asteroids switch on at score 100, but start slow: sparse
+     (long asteroidSpawnInterval) and slow-moving, then ramp up
+     tier by tier just like everything else. */
   difficulty: [
-    { score: 0,   enemySpeed: 1.2, spawnInterval: 1400, asteroidSpeed: 0.7 },
-    { score: 100, enemySpeed: 1.8, spawnInterval: 1100, asteroidSpeed: 0.9 },
-    { score: 250, enemySpeed: 2.4, spawnInterval: 850,  asteroidSpeed: 1.1 },
-    { score: 500, enemySpeed: 3.0, spawnInterval: 620,  asteroidSpeed: 1.4 },
-    { score: 900, enemySpeed: 3.8, spawnInterval: 420,  asteroidSpeed: 1.7 }
+    { score: 0,    enemySpeed: 1.1, spawnInterval: 1500, asteroidSpeed: 0,   asteroidsActive: false, asteroidSpawnInterval: 0    },
+    { score: 100,  enemySpeed: 1.6, spawnInterval: 1200, asteroidSpeed: 0.5, asteroidsActive: true,  asteroidSpawnInterval: 4500 },
+    { score: 280,  enemySpeed: 2.3, spawnInterval: 900,  asteroidSpeed: 0.9, asteroidsActive: true,  asteroidSpawnInterval: 3200 },
+    { score: 500,  enemySpeed: 3.1, spawnInterval: 680,  asteroidSpeed: 1.3, asteroidsActive: true,  asteroidSpawnInterval: 2400 },
+    { score: 800,  enemySpeed: 4.0, spawnInterval: 480,  asteroidSpeed: 1.7, asteroidsActive: true,  asteroidSpawnInterval: 1800 },
+    { score: 1200, enemySpeed: 4.9, spawnInterval: 330,  asteroidSpeed: 2.2, asteroidsActive: true,  asteroidSpawnInterval: 1300 }
   ],
 
-  /* ── ALIEN TYPES ──────────────────────────────────────────────
-     3 variants — scout, bruiser, swooper.
-     color  = main body colour
-     accent = secondary / shadow colour
-     points = score awarded on kill */
+  /* 3 alien types */
   enemy: {
     width: 28,
     height: 28,
@@ -466,46 +712,29 @@ const CONFIG = {
     ]
   },
 
-  /* ── ASTEROIDS ────────────────────────────────────────────────
-     minSize/maxSize = radius in game pixels
-     hp              = shots to destroy (HP pips shown above rock)
-     blinkHz         = flashes per second when hit */
   asteroid: {
     minSize: 38,
     maxSize: 58,
-    spawnInterval: 3200,  /* ms between asteroid spawns */
     hp: 4,
     points: 25,
-    color:      '#7a6a8a',  /* muted purple-grey */
-    colorDark:  '#3d2f55',  /* crater shadow */
-    colorLight: '#b8a0cc',  /* highlight */
+    color:      '#7a6a8a',
+    colorDark:  '#3d2f55',
+    colorLight: '#b8a0cc',
     blinkHz: 8
   },
 
-  /* ── HIT FLASH ────────────────────────────────────────────────
-     duration       = how long an enemy/asteroid flash lasts (ms)
-     playerDuration = how long the player flickers when hit (ms)
-     *Color         = the colour things flash to on hit */
   flash: {
     duration:       140,
     playerDuration: 700,
-    enemyColor:     '#a8e6cf',  /* mint */
-    asteroidColor:  '#ffcba4',  /* peach */
-    playerColor:    '#ff8fab'   /* hot pink */
+    enemyColor:     '#a8e6cf',
+    asteroidColor:  '#ffcba4',
+    playerColor:    '#ff8fab'
   },
 
-  /* ── STARFIELD ────────────────────────────────────────────────*/
-  star: {
-    count: 70,   /* number of stars on screen */
-    speed: 0.5   /* pixels per frame downward scroll */
-  },
+  star: { count: 70, speed: 0.5 },
 
-  /* ── CUTSCENE DIALOGUE ────────────────────────────────────────
-     name = speaker label shown above the text
-     text = the line that types out character by character
-     Add as many lines as you want — they play in order. */
   dialogue: {
-    typeSpeedMs: 28,  /* ms per character — lower = faster typing */
+    typeSpeedMs: 28,
     lines: [
       { name: 'NOVA', text: "Hey there, soldier! I really need your help!" },
       { name: 'NOVA', text: "The outer colonies went dark and I can't reach anyone out there." },
@@ -514,13 +743,11 @@ const CONFIG = {
     ]
   }
 
-}; /* end CONFIG */
+};
 
 
 /* ============================================================
    HIGH SCORE
-   Saved to window.storage so it persists across sessions.
-   Falls back to in-memory (resets on refresh) if storage fails.
    ============================================================ */
 let highScore = 0;
 
@@ -528,27 +755,19 @@ async function loadHighScore() {
   try {
     const result = await window.storage.get('nova-blast-highscore');
     if (result && result.value) highScore = parseInt(result.value, 10) || 0;
-  } catch (e) {
-    highScore = 0; /* no saved score yet — first run */
-  }
+  } catch (e) { highScore = 0; }
   document.getElementById('high-score-display').textContent = highScore;
 }
 
 async function saveHighScore(score) {
-  if (score <= highScore) return; /* only save if it's a new best */
+  if (score <= highScore) return;
   highScore = score;
-  try {
-    await window.storage.set('nova-blast-highscore', String(score));
-  } catch (e) {
-    /* storage unavailable — score lives in memory this session */
-  }
+  try { await window.storage.set('nova-blast-highscore', String(score)); } catch (e) {}
 }
 
 
 /* ============================================================
    SCREEN MANAGER
-   showScreen('title' | 'cutscene' | 'game' | 'gameover')
-   Removes .active from all screens, adds it to the target.
    ============================================================ */
 const screens = {
   title:    document.getElementById('title-screen'),
@@ -565,11 +784,6 @@ function showScreen(name) {
 
 /* ============================================================
    CUTSCENE / TYPEWRITER DIALOGUE
-   playDialogueLine() — types out the current line character by character
-   advanceDialogue()  — click/space handler:
-                        first press finishes the line instantly,
-                        second press moves to the next line,
-                        after the last line it calls startGame()
    ============================================================ */
 let dialogueIndex = 0;
 let typeInterval  = null;
@@ -583,11 +797,9 @@ function startCutscene() {
 function playDialogueLine() {
   clearInterval(typeInterval);
   const line   = CONFIG.dialogue.lines[dialogueIndex];
-  const nameEl = document.getElementById('dialogue-name');
+  document.getElementById('dialogue-name').textContent = line.name;
   const textEl = document.getElementById('dialogue-text');
-  nameEl.textContent = line.name;
   textEl.textContent = '';
-
   let charIndex = 0;
   typeInterval = setInterval(() => {
     textEl.textContent += line.text[charIndex];
@@ -599,15 +811,11 @@ function playDialogueLine() {
 function advanceDialogue() {
   const line   = CONFIG.dialogue.lines[dialogueIndex];
   const textEl = document.getElementById('dialogue-text');
-
-  /* First press while typing → finish line instantly */
   if (textEl.textContent.length < line.text.length) {
     clearInterval(typeInterval);
     textEl.textContent = line.text;
     return;
   }
-
-  /* Line finished → next line, or start game if last line */
   dialogueIndex++;
   if (dialogueIndex >= CONFIG.dialogue.lines.length) {
     startGame();
@@ -616,10 +824,7 @@ function advanceDialogue() {
   }
 }
 
-/* Click the dialogue box to advance */
 document.getElementById('dialogue-box').addEventListener('click', advanceDialogue);
-
-/* SKIP button skips the whole cutscene */
 document.getElementById('skip-btn').addEventListener('click', () => {
   clearInterval(typeInterval);
   startGame();
@@ -632,9 +837,6 @@ document.getElementById('skip-btn').addEventListener('click', () => {
 const canvas = document.getElementById('game-canvas');
 const ctx    = canvas.getContext('2d');
 
-/* resizeCanvas — called on load and on window resize.
-   Keeps a fixed 480×640 internal resolution,
-   scales the canvas element to fill the window. */
 function resizeCanvas() {
   const scale = Math.min(
     window.innerWidth  / CONFIG.canvas.width,
@@ -647,44 +849,32 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-/* Game state variables — all reset by initGame() on each new game */
 let stars = [];
 let player, bullets, enemies, asteroids;
 let score, lives, lastShot, lastSpawn, lastAsteroidSpawn;
-let playerFlashUntil, gameRunning, keys;
+let playerFlashUntil, gameRunning, keys, asteroidHitEffects;
 
-/* initGame — resets all state for a fresh game */
 function initGame() {
-  /* Player starts centered near the bottom */
   player = {
     x:      CONFIG.canvas.width / 2 - CONFIG.player.width / 2,
     y:      CONFIG.player.startY,
     width:  CONFIG.player.width,
     height: CONFIG.player.height
   };
+  bullets = []; enemies = []; asteroids = []; asteroidHitEffects = [];
+  score = 0; lives = CONFIG.player.startLives;
+  lastShot = 0; lastSpawn = 0; lastAsteroidSpawn = 0;
+  playerFlashUntil = 0; gameRunning = true; keys = {};
 
-  bullets           = [];   /* active bullet objects */
-  enemies           = [];   /* active enemy objects */
-  asteroids         = [];   /* active asteroid objects */
-  score             = 0;
-  lives             = CONFIG.player.startLives;
-  lastShot          = 0;    /* timestamp of last bullet fired */
-  lastSpawn         = 0;    /* timestamp of last enemy spawn */
-  lastAsteroidSpawn = 0;    /* timestamp of last asteroid spawn */
-  playerFlashUntil  = 0;    /* timestamp when player flash ends */
-  gameRunning       = true;
-  keys              = {};   /* currently held keys */
-
-  /* Generate starfield */
   stars = [];
   for (let i = 0; i < CONFIG.star.count; i++) {
     stars.push({
-      x:    Math.random() * CONFIG.canvas.width,
-      y:    Math.random() * CONFIG.canvas.height,
-      size: Math.random() < 0.8 ? 1 : 2  /* most stars small, some bigger */
+      x: Math.random() * CONFIG.canvas.width,
+      y: Math.random() * CONFIG.canvas.height,
+      size: Math.random() < 0.7 ? 1 : (Math.random() < 0.8 ? 2 : 3),
+      opacity: 0.35 + Math.random() * 0.65
     });
   }
-
   updateHUD();
 }
 
@@ -692,241 +882,191 @@ function startGame() {
   resizeCanvas();
   initGame();
   showScreen('game');
-  requestAnimationFrame(gameLoop); /* kick off the game loop */
+  requestAnimationFrame(gameLoop);
 }
 
 
 /* ============================================================
    INPUT
-   Keys tracked in the `keys` object — checked each frame.
-   Arrow keys / WASD = move. Space = shoot.
    ============================================================ */
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'Space') e.preventDefault(); /* stop page scroll */
-  /* Space also advances dialogue if cutscene is active */
-  if (screens.cutscene.classList.contains('active') && e.code === 'Space') {
-    advanceDialogue();
-  }
+  if (e.code === 'Space') e.preventDefault();
+  if (screens.cutscene.classList.contains('active') && e.code === 'Space') advanceDialogue();
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 
 /* ============================================================
-   DRAW: PLAYER SHIP — PLACEHOLDER RECTANGLE
-   Replace this entire function body with your real sprite:
-     ctx.drawImage(playerShipImg, x, y, 32, 32);
-     ctx.drawImage(playerFlameImg, x, y + 32, 32, 10);
-   Sprite sizes: ship = 32×32px  |  flame = 32×10px  (transparent PNG)
+   DRAW: PLAYER SHIP
+   Swap ctx.drawImage line with your sprite when ready.
+   Sprite: space ship.png — 32×32px transparent PNG
    ============================================================ */
 function drawPlayerShip(x, y) {
-  const w   = CONFIG.player.width;   /* 32 */
-  const h   = CONFIG.player.height;  /* 32 */
   const now = performance.now();
   const flashing = now < playerFlashUntil;
-
-  /* Flicker opacity when hit */
   if (flashing) ctx.globalAlpha = now % 80 < 40 ? 0.2 : 1.0;
 
-  /* ── Placeholder rectangle — SWAP WITH SPRITE ── */
-  ctx.fillStyle   = flashing ? '#ff8fab' : '#f5a7c7'; /* pink / hot-pink flash */
-  ctx.fillRect(x, y, w, h);
-
-  /* Dashed border so it reads as a placeholder box */
-  ctx.strokeStyle = '#fff0f8';
-  ctx.lineWidth   = 1;
-  ctx.setLineDash([3, 3]);
-  ctx.strokeRect(x, y, w, h);
-  ctx.setLineDash([]); /* reset dash */
-
-  /* Label: "SHIP 32×32" centred in the box */
-  ctx.fillStyle  = '#1a1035';
-  ctx.font       = '5px monospace';
-  ctx.textAlign  = 'center';
-  ctx.fillText('SHIP', x + w/2, y + h/2 - 2);
-  ctx.fillText('32×32', x + w/2, y + h/2 + 6);
-  ctx.textAlign  = 'left'; /* reset */
+  if (playerShipImg.complete && playerShipImg.naturalWidth > 0) {
+    ctx.drawImage(playerShipImg, x, y, CONFIG.player.width, CONFIG.player.height);
+  } else {
+    /* Fallback placeholder rectangle if image hasn't loaded */
+    ctx.fillStyle = flashing ? '#ff8fab' : '#f5a7c7';
+    ctx.fillRect(x, y, CONFIG.player.width, CONFIG.player.height);
+    ctx.strokeStyle = '#fff0f8'; ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]); ctx.strokeRect(x, y, CONFIG.player.width, CONFIG.player.height);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#1a1035'; ctx.font = '5px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('SHIP', x + 16, y + 14); ctx.fillText('32×32', x + 16, y + 22);
+    ctx.textAlign = 'left';
+  }
 
   ctx.globalAlpha = 1.0;
 }
 
 
 /* ============================================================
-   DRAW: ENEMIES — PLACEHOLDER RECTANGLES
-   Replace each if/else branch with your real sprite:
-     ctx.drawImage(alienScoutImg,   x, y, 28, 28);
-     ctx.drawImage(alienBruiserImg, x, y, 28, 28);
-     ctx.drawImage(alienSwooперImg, x, y, 28, 28);
-   Sprite size for all three: 28×28px transparent PNG
+   DRAW: ENEMIES
+   3 alien types — each maps to its own image file.
+   Sprites: alien 1.png / alien 2.png / alien 3.png — 28×28px
    ============================================================ */
 function drawEnemy(enemy) {
-  const w   = CONFIG.enemy.width;   /* 28 */
-  const h   = CONFIG.enemy.height;  /* 28 */
-  const x   = enemy.x;
-  const y   = enemy.y;
+  const w = CONFIG.enemy.width;   /* 28 */
+  const h = CONFIG.enemy.height;  /* 28 */
   const now = performance.now();
   const flashing = enemy.flashUntil && now < enemy.flashUntil;
+  if (flashing) ctx.globalAlpha = 0.5;
 
-  /* Each type gets its own colour so you can tell them apart */
-  const colours = {
-    scout:   flashing ? '#ffffff' : '#7be38a',  /* lime green */
-    bruiser: flashing ? '#ffffff' : '#4cd964',  /* forest green */
-    swooper: flashing ? '#ffffff' : '#a8f0b0'   /* mint green */
-  };
+  const imgMap = { scout: alienImg1, bruiser: alienImg2, swooper: alienImg3 };
+  const img = imgMap[enemy.type];
 
-  /* ── Placeholder rectangle — SWAP WITH SPRITE ── */
-  ctx.fillStyle   = colours[enemy.type] || '#7be38a';
-  ctx.fillRect(x, y, w, h);
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, enemy.x, enemy.y, w, h);
+  } else {
+    /* Fallback placeholder */
+    const colours = { scout: '#7be38a', bruiser: '#4cd964', swooper: '#a8f0b0' };
+    ctx.fillStyle = colours[enemy.type] || '#7be38a';
+    ctx.fillRect(enemy.x, enemy.y, w, h);
+    ctx.strokeStyle = '#1a1035'; ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]); ctx.strokeRect(enemy.x, enemy.y, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#1a1035'; ctx.font = '4px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(enemy.type.toUpperCase(), enemy.x + w/2, enemy.y + h/2 - 2);
+    ctx.fillText('28×28', enemy.x + w/2, enemy.y + h/2 + 5);
+    ctx.textAlign = 'left';
+  }
 
-  ctx.strokeStyle = '#1a1035';
-  ctx.lineWidth   = 1;
-  ctx.setLineDash([3, 3]);
-  ctx.strokeRect(x, y, w, h);
-  ctx.setLineDash([]);
-
-  /* Label shows the alien type name and size */
-  ctx.fillStyle  = '#1a1035';
-  ctx.font       = '4px monospace';
-  ctx.textAlign  = 'center';
-  ctx.fillText(enemy.type.toUpperCase(), x + w/2, y + h/2 - 2);
-  ctx.fillText('28×28', x + w/2, y + h/2 + 5);
-  ctx.textAlign  = 'left';
+  ctx.globalAlpha = 1.0;
 }
 
 
 /* ============================================================
-   DRAW: ASTEROIDS — PLACEHOLDER RECTANGLES
-   Replace the placeholder block below with your real sprite:
-     ctx.save();
-     ctx.translate(ast.x, ast.y);
-     ctx.rotate(ast.angle);
-     const img = ast.radius > 48 ? asteroidAImg : asteroidBImg;
-     ctx.drawImage(img, -ast.radius, -ast.radius, ast.radius*2, ast.radius*2);
-     ctx.restore();
-   Sprite sizes:
-     Asteroid A (large): ~116×116px transparent PNG  (radius ≈ 58)
-     Asteroid B (small):  ~76×76px  transparent PNG  (radius ≈ 38)
+   DRAW: ASTEROIDS
+   Two size variants mapping to two image files.
+   Sprites: bigger asteroid.png (~116×116px) / smaller asteroid.png (~76×76px)
    ============================================================ */
 function drawAsteroid(ast) {
   const now      = performance.now();
-  const flashing = ast.flashUntil && now < ast.flashUntil;
   const r        = ast.radius;
-  const size     = r * 2; /* diameter as box width/height */
 
-  /* Blink logic — still works with the placeholder rect */
-  if (flashing) {
-    const period   = 1000 / CONFIG.asteroid.blinkHz;
-    const elapsed  = now - (ast.flashUntil - CONFIG.flash.duration);
-    const blinkOff = Math.floor(elapsed / period) % 2 === 1;
-    if (blinkOff) {
-      /* Off frame — just draw a peach outline */
-      ctx.strokeStyle = CONFIG.flash.asteroidColor;
-      ctx.lineWidth   = 3;
-      ctx.setLineDash([]);
-      ctx.strokeRect(ast.x - r, ast.y - r, size, size);
-      drawAsteroidHP(ast);
-      return;
-    }
+  ctx.save();
+  ctx.translate(ast.x, ast.y);
+  ctx.rotate(ast.angle);
+
+  const img = r > 48 ? asteroidBigImg : asteroidSmallImg;
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, -r, -r, r * 2, r * 2);
+  } else {
+    /* Fallback placeholder */
+    const size = r * 2;
+    ctx.fillStyle = '#7a6a8a';
+    ctx.fillRect(-r, -r, size, size);
+    ctx.strokeStyle = '#b8a0cc'; ctx.lineWidth = 1;
+    ctx.setLineDash([4,4]); ctx.strokeRect(-r, -r, size, size); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff0f8'; ctx.font = '6px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(r > 48 ? 'ASTEROID A' : 'ASTEROID B', 0, -4);
+    ctx.fillText(r > 48 ? '116×116' : '76×76', 0, 6);
+    ctx.textAlign = 'left';
   }
 
-  /* ── Placeholder rectangle — SWAP WITH SPRITE ── */
-  ctx.fillStyle   = flashing ? '#ffcba4' : '#7a6a8a'; /* purple-grey / peach flash */
-  ctx.fillRect(ast.x - r, ast.y - r, size, size);
-
-  ctx.strokeStyle = '#b8a0cc';
-  ctx.lineWidth   = 1;
-  ctx.setLineDash([4, 4]);
-  ctx.strokeRect(ast.x - r, ast.y - r, size, size);
-  ctx.setLineDash([]);
-
-  /* Label: size variant (A = large, B = small) + pixel dimensions */
-  const label    = r > 48 ? 'ASTEROID A' : 'ASTEROID B';
-  const dimLabel = r > 48 ? '116×116' : '76×76';
-  ctx.fillStyle  = '#fff0f8';
-  ctx.font       = '6px monospace';
-  ctx.textAlign  = 'center';
-  ctx.fillText(label,    ast.x, ast.y - 4);
-  ctx.fillText(dimLabel, ast.x, ast.y + 6);
-  ctx.textAlign  = 'left';
-
-  drawAsteroidHP(ast);
+  ctx.restore();
 }
 
-/* HP pips — pink squares above the asteroid.
-   Filled = remaining HP. Dark = lost HP. */
-function drawAsteroidHP(ast) {
-  const total  = CONFIG.asteroid.hp;
-  const pipW   = 5, pipH = 4, gap = 2;
-  const totalW = total * (pipW + gap) - gap;
-  let px       = ast.x - totalW / 2;
-  const py     = ast.y - ast.radius - 12;
-  for (let i = 0; i < total; i++) {
-    ctx.fillStyle = i < ast.hp ? '#f5a7c7' : '#3d2f55';
-    ctx.fillRect(px, py, pipW, pipH);
-    px += pipW + gap;
-  }
+function drawAsteroidHitEffect(effect, timestamp) {
+  const elapsed = timestamp - effect.startedAt;
+  const progress = Math.min(elapsed / effect.duration, 1);
+  const size = effect.radius * (1.35 + progress * 0.35);
+  const alpha = 1 - progress;
+
+  if (!effect.image.complete || effect.image.naturalWidth === 0) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(effect.x, effect.y);
+  ctx.rotate(effect.angle);
+  ctx.drawImage(effect.image, -size, -size, size * 2, size * 2);
+  ctx.restore();
+}
+
+function updateAsteroidHitEffects(timestamp) {
+  asteroidHitEffects = asteroidHitEffects.filter(effect => {
+    drawAsteroidHitEffect(effect, timestamp);
+    return timestamp - effect.startedAt < effect.duration;
+  });
 }
 
 
 /* ============================================================
-   DRAW: BULLET — PLACEHOLDER RECTANGLE
-   Replace with: ctx.drawImage(bulletImg, bullet.x, bullet.y, 4, 14);
-   Sprite size: 4×14px transparent PNG
+   DRAW: BULLET
+   Sprite: bullet.png — 4×14px (optional, coded version works fine)
    ============================================================ */
 function drawBullet(bullet) {
-  /* ── Placeholder rectangle — SWAP WITH SPRITE ── */
-  ctx.fillStyle = '#d4b8f0'; /* lilac */
+  ctx.fillStyle = CONFIG.bullet.color;
   ctx.fillRect(bullet.x, bullet.y, CONFIG.bullet.width, CONFIG.bullet.height);
 }
 
 
 /* ============================================================
    DRAW: STARS
-   Two brightness tiers — pink bright stars, dark purple dim ones.
    ============================================================ */
 function drawStars() {
   stars.forEach(s => {
-    ctx.fillStyle = s.size > 1 ? '#f5a7c7' : '#3d2f55'; /* bright / dim */
+    ctx.globalAlpha = s.opacity;
+    ctx.fillStyle = s.size > 1 ? '#f5d6e4' : '#8d83ad';
     ctx.fillRect(s.x, s.y, s.size, s.size);
   });
+  ctx.globalAlpha = 1;
 }
 
 
 /* ============================================================
    UPDATE: STARS
-   Scroll downward and wrap to top when off screen.
    ============================================================ */
 function updateStars() {
   stars.forEach(s => {
     s.y += CONFIG.star.speed;
-    if (s.y > CONFIG.canvas.height) {
-      s.y = 0;
-      s.x = Math.random() * CONFIG.canvas.width; /* random x on wrap */
-    }
+    if (s.y > CONFIG.canvas.height) { s.y = 0; s.x = Math.random() * CONFIG.canvas.width; }
   });
 }
 
 
 /* ============================================================
    UPDATE: PLAYER
-   Reads keys object each frame.
-   Left/Right (or A/D) = move. Space = fire.
    ============================================================ */
 function updatePlayer() {
   if (keys['ArrowLeft'] || keys['KeyA']) player.x -= CONFIG.player.speed;
   if (keys['ArrowRight'] || keys['KeyD']) player.x += CONFIG.player.speed;
-  /* Clamp to canvas edges */
   player.x = Math.max(0, Math.min(CONFIG.canvas.width - player.width, player.x));
   if (keys['Space']) tryFire();
 }
 
-/* tryFire — spawn a bullet if cooldown has elapsed */
 function tryFire() {
   const now = performance.now();
   if (now - lastShot < CONFIG.player.fireCooldown) return;
   lastShot = now;
   bullets.push({
-    x: player.x + player.width / 2 - CONFIG.bullet.width / 2, /* centred on ship */
+    x: player.x + player.width / 2 - CONFIG.bullet.width / 2,
     y: player.y
   });
 }
@@ -934,7 +1074,6 @@ function tryFire() {
 
 /* ============================================================
    UPDATE: BULLETS
-   Move upward each frame, remove when off the top of screen.
    ============================================================ */
 function updateBullets() {
   bullets.forEach(b => b.y -= CONFIG.bullet.speed);
@@ -944,29 +1083,30 @@ function updateBullets() {
 
 /* ============================================================
    DIFFICULTY
-   getDifficulty() walks the CONFIG.difficulty tiers from the top
-   and returns the highest tier whose score threshold is met.
+   Returns the current tier based on score, dino-run style: the
+   further you get, the faster/denser things get, in clear steps
+   rather than a smooth ramp — so each step-up actually reads as
+   a step-up.
    ============================================================ */
-function getDifficulty() {
+function getDifficultyIndex() {
   const tiers = CONFIG.difficulty;
   for (let i = tiers.length - 1; i >= 0; i--) {
-    if (score >= tiers[i].score) return tiers[i];
+    if (score >= tiers[i].score) return i;
   }
-  return tiers[0];
+  return 0;
+}
+
+function getDifficulty() {
+  return CONFIG.difficulty[getDifficultyIndex()];
 }
 
 
 /* ============================================================
    UPDATE: ENEMIES
-   Spawns on a timer, moves downward, culls off-screen.
-   Speed and spawn interval come from the current difficulty tier.
    ============================================================ */
 function updateEnemies(timestamp) {
   const diff = getDifficulty();
-  if (timestamp - lastSpawn > diff.spawnInterval) {
-    lastSpawn = timestamp;
-    spawnEnemy();
-  }
+  if (timestamp - lastSpawn > diff.spawnInterval) { lastSpawn = timestamp; spawnEnemy(); }
   enemies.forEach(e => e.y += diff.enemySpeed);
   enemies = enemies.filter(e => e.y < CONFIG.canvas.height + 10);
 }
@@ -974,47 +1114,31 @@ function updateEnemies(timestamp) {
 function spawnEnemy() {
   const types = CONFIG.enemy.types;
   const t     = types[Math.floor(Math.random() * types.length)];
-  const w     = CONFIG.enemy.width;
-  const h     = CONFIG.enemy.height;
-  const pad   = 6; /* extra breathing room between objects */
+  const w = CONFIG.enemy.width, h = CONFIG.enemy.height, pad = 6;
 
-  /* Try up to 10 positions — skip if it overlaps anything already on screen */
   for (let attempt = 0; attempt < 10; attempt++) {
     const x = Math.random() * (CONFIG.canvas.width - w);
     const y = -h;
-
-    /* Check against all existing enemies */
-    const hitsEnemy = enemies.some(e =>
-      rectsOverlap(x - pad, y - pad, w + pad*2, h + pad*2,
-                   e.x, e.y, w, h)
-    );
-    /* Check against all existing asteroids */
-    const hitsAsteroid = asteroids.some(a =>
-      circleRect(a.x, a.y, a.radius + pad,  x, y, w, h)
-    );
-
+    const hitsEnemy    = enemies.some(e => rectsOverlap(x-pad, y-pad, w+pad*2, h+pad*2, e.x, e.y, w, h));
+    const hitsAsteroid = asteroids.some(a => circleRect(a.x, a.y, a.radius+pad, x, y, w, h));
     if (!hitsEnemy && !hitsAsteroid) {
       enemies.push({ x, y, type: t.id, color: t.color, accent: t.accent, points: t.points, flashUntil: 0 });
-      return; /* placed successfully */
+      return;
     }
   }
-  /* If all 10 attempts overlap, skip this spawn — screen is too crowded */
 }
 
 
 /* ============================================================
    UPDATE: ASTEROIDS
-   Spawns on its own separate timer (slower than enemies).
-   Rocks spin as they fall. Speed from difficulty tier.
+   Asteroids only spawn once the current difficulty tier has
+   asteroidsActive: true — so they're introduced later in a run
+   instead of being on-screen from the very first second.
    ============================================================ */
-
-/* makeAsteroidVerts — generate a randomised polygon for the rock.
-   Called once at spawn, stored on the object so shape stays stable. */
 function makeAsteroidVerts(r) {
-  const pointCount = 9;
-  const verts      = [];
-  for (let i = 0; i < pointCount; i++) {
-    const angle  = (i / pointCount) * Math.PI * 2;
+  const verts = [];
+  for (let i = 0; i < 9; i++) {
+    const angle  = (i / 9) * Math.PI * 2;
     const jitter = r * (0.75 + Math.random() * 0.35);
     verts.push({ x: Math.cos(angle) * jitter, y: Math.sin(angle) * jitter });
   }
@@ -1022,97 +1146,58 @@ function makeAsteroidVerts(r) {
 }
 
 function spawnAsteroid() {
-  const r   = CONFIG.asteroid.minSize + Math.random() * (CONFIG.asteroid.maxSize - CONFIG.asteroid.minSize);
-  const pad = 10; /* extra breathing room */
-
-  /* Try up to 10 positions — skip if it overlaps anything already on screen */
+  const r = CONFIG.asteroid.minSize + Math.random() * (CONFIG.asteroid.maxSize - CONFIG.asteroid.minSize);
+  const pad = 10;
   for (let attempt = 0; attempt < 10; attempt++) {
     const x = r + Math.random() * (CONFIG.canvas.width - r * 2);
     const y = -r;
-
-    /* Check against all existing asteroids (circle vs circle) */
-    const hitsAsteroid = asteroids.some(a => {
-      const dx = a.x - x, dy = a.y - y;
-      return Math.sqrt(dx*dx + dy*dy) < a.radius + r + pad;
-    });
-    /* Check against all existing enemies (circle vs rect) */
-    const hitsEnemy = enemies.some(e =>
-      circleRect(x, y, r + pad,  e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height)
-    );
-
+    const hitsAsteroid = asteroids.some(a => { const dx=a.x-x, dy=a.y-y; return Math.sqrt(dx*dx+dy*dy) < a.radius+r+pad; });
+    const hitsEnemy    = enemies.some(e => circleRect(x, y, r+pad, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height));
     if (!hitsAsteroid && !hitsEnemy) {
-      asteroids.push({
-        x, y,
-        radius:     r,
-        hp:         CONFIG.asteroid.hp,
-        angle:      Math.random() * Math.PI * 2,
-        spinSpeed:  (Math.random() - 0.5) * 0.015,
-        verts:      makeAsteroidVerts(r),
-        flashUntil: 0
-      });
-      return; /* placed successfully */
+      asteroids.push({ x, y, radius: r, hp: CONFIG.asteroid.hp, angle: Math.random()*Math.PI*2, spinSpeed: (Math.random()-0.5)*0.015, verts: makeAsteroidVerts(r), flashUntil: 0 });
+      return;
     }
   }
-  /* If all 10 attempts overlap, skip this spawn — screen is too crowded */
 }
 
 function updateAsteroids(timestamp) {
-  if (timestamp - lastAsteroidSpawn > CONFIG.asteroid.spawnInterval) {
-    lastAsteroidSpawn = timestamp;
-    spawnAsteroid();
-  }
   const diff = getDifficulty();
-  asteroids.forEach(a => {
-    a.y     += diff.asteroidSpeed;
-    a.angle += a.spinSpeed;
-  });
+  if (!diff.asteroidsActive) return; /* not unlocked yet at this score */
+
+  if (timestamp - lastAsteroidSpawn > diff.asteroidSpawnInterval) { lastAsteroidSpawn = timestamp; spawnAsteroid(); }
+  asteroids.forEach(a => { a.y += diff.asteroidSpeed; a.angle += a.spinSpeed; });
   asteroids = asteroids.filter(a => a.y - a.radius < CONFIG.canvas.height + 10);
 }
 
 
 /* ============================================================
    COLLISION DETECTION
-   rectsOverlap — axis-aligned bounding box check (bullets ↔ enemies)
-   circleRect   — circle vs rectangle check (asteroids ↔ everything)
-
-   Order of checks each frame:
-   1. Bullets vs enemies  → enemy dies, bullet consumed, score up
-   2. Bullets vs asteroids → asteroid HP down, blink, bullet consumed
-   3. Enemies vs player   → lose a life, enemy removed, player flashes
-   4. Asteroids vs player → lose a life, asteroid removed, player flashes
    ============================================================ */
 function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
 }
-
 function circleRect(cx, cy, cr, rx, ry, rw, rh) {
-  /* Find the closest point on the rect to the circle center */
   const nearX = Math.max(rx, Math.min(cx, rx+rw));
   const nearY = Math.max(ry, Math.min(cy, ry+rh));
-  const dx    = cx - nearX;
-  const dy    = cy - nearY;
+  const dx = cx-nearX, dy = cy-nearY;
   return dx*dx + dy*dy < cr*cr;
 }
 
 function checkCollisions() {
   const now = performance.now();
 
-  /* ── Bullets ── */
   for (let bi = bullets.length - 1; bi >= 0; bi--) {
-    const b   = bullets[bi];
-    let   hit = false;
+    const b = bullets[bi];
+    let hit = false;
 
     /* Bullet vs enemy */
     for (let ei = enemies.length - 1; ei >= 0; ei--) {
       const e = enemies[ei];
-      if (rectsOverlap(b.x, b.y, CONFIG.bullet.width, CONFIG.bullet.height,
-                       e.x, e.y, CONFIG.enemy.width,  CONFIG.enemy.height)) {
-        e.flashUntil = now + CONFIG.flash.duration; /* trigger mint flash */
+      if (rectsOverlap(b.x, b.y, CONFIG.bullet.width, CONFIG.bullet.height, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height)) {
+        e.flashUntil = now + CONFIG.flash.duration;
         enemies.splice(ei, 1);
         score += e.points;
-        updateHUD();
-        hit = true;
-        break;
+        updateHUD(); hit = true; break;
       }
     }
     if (hit) { bullets.splice(bi, 1); continue; }
@@ -1122,40 +1207,37 @@ function checkCollisions() {
       const a = asteroids[ai];
       if (circleRect(a.x, a.y, a.radius, b.x, b.y, CONFIG.bullet.width, CONFIG.bullet.height)) {
         bullets.splice(bi, 1);
-        a.hp        -= 1;
-        a.flashUntil = now + CONFIG.flash.duration; /* trigger peach blink */
-        if (a.hp <= 0) {
-          asteroids.splice(ai, 1);
-          score += CONFIG.asteroid.points;
-          updateHUD();
-        }
+        a.hp--; a.flashUntil = now + CONFIG.flash.duration;
+        asteroidHitEffects.push({
+          x: a.x,
+          y: a.y,
+          radius: a.radius,
+          angle: a.angle,
+          image: a.radius > 48 ? asteroidBigHitImg : asteroidSmallHitImg,
+          startedAt: now,
+          duration: 220
+        });
+        if (a.hp <= 0) { asteroids.splice(ai, 1); score += CONFIG.asteroid.points; updateHUD(); }
         break;
       }
     }
   }
 
-  /* ── Enemies vs Player ── */
+  /* Enemies vs player */
   for (let ei = enemies.length - 1; ei >= 0; ei--) {
     const e = enemies[ei];
-    if (rectsOverlap(player.x, player.y, player.width, player.height,
-                     e.x,      e.y,      CONFIG.enemy.width, CONFIG.enemy.height)) {
-      enemies.splice(ei, 1);
-      lives           -= 1;
-      playerFlashUntil = now + CONFIG.flash.playerDuration;
-      updateHUD();
-      if (lives <= 0) endGame();
+    if (rectsOverlap(player.x, player.y, player.width, player.height, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height)) {
+      enemies.splice(ei, 1); lives--; playerFlashUntil = now + CONFIG.flash.playerDuration;
+      updateHUD(); if (lives <= 0) endGame();
     }
   }
 
-  /* ── Asteroids vs Player ── */
+  /* Asteroids vs player */
   for (let ai = asteroids.length - 1; ai >= 0; ai--) {
     const a = asteroids[ai];
     if (circleRect(a.x, a.y, a.radius, player.x, player.y, player.width, player.height)) {
-      asteroids.splice(ai, 1);
-      lives           -= 1;
-      playerFlashUntil = now + CONFIG.flash.playerDuration;
-      updateHUD();
-      if (lives <= 0) endGame();
+      asteroids.splice(ai, 1); lives--; playerFlashUntil = now + CONFIG.flash.playerDuration;
+      updateHUD(); if (lives <= 0) endGame();
     }
   }
 }
@@ -1163,52 +1245,50 @@ function checkCollisions() {
 
 /* ============================================================
    HUD UPDATE
-   Called whenever score or lives change.
-   Updates the DOM elements above the canvas.
+   Swap ♥ text for heart.png images once you have the asset.
+   Heart sprite: heart life.png — 20×20px
    ============================================================ */
 function updateHUD() {
-  document.getElementById('score-display').textContent     = score;
+  document.getElementById('score-display').textContent      = score;
   document.getElementById('high-score-display').textContent = Math.max(highScore, score);
-  /* ♥ repeated per life — swap with heart.png <img> tags if you want icon art */
-  document.getElementById('lives-display').textContent     = '♥ '.repeat(Math.max(lives, 0)).trim();
+
+  /* Lives — use heart image if loaded, fallback to ♥ text */
+  const livesEl = document.getElementById('lives-display');
+  if (heartImg.complete && heartImg.naturalWidth > 0) {
+    livesEl.innerHTML = '';
+    for (let i = 0; i < Math.max(lives, 0); i++) {
+      const img = document.createElement('img');
+      img.src = 'heart life.png';
+      img.width = 20; img.height = 20;
+      img.alt = '♥';
+      livesEl.appendChild(img);
+    }
+  } else {
+    livesEl.textContent = '♥ '.repeat(Math.max(lives, 0)).trim();
+  }
 }
 
 
 /* ============================================================
    MAIN LOOP
-   Called every frame via requestAnimationFrame.
-   Order: clear → draw bg → update → draw entities → repeat.
    ============================================================ */
 function gameLoop(timestamp) {
-  if (!gameRunning) return; /* stop if game has ended */
-
-  /* Clear the canvas */
+  if (!gameRunning) return;
   ctx.clearRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
-
-  /* Background — stars scroll behind everything */
-  drawStars();
-  updateStars();
-
-  /* Update all entities */
-  updatePlayer();
-  updateBullets();
-  updateEnemies(timestamp);
-  updateAsteroids(timestamp);
+  drawStars(); updateStars();
+  updatePlayer(); updateBullets(); updateEnemies(timestamp); updateAsteroids(timestamp);
   checkCollisions();
-
-  /* Draw all entities (asteroids behind bullets behind enemies behind player) */
   asteroids.forEach(drawAsteroid);
+  updateAsteroidHitEffects(timestamp);
   bullets.forEach(drawBullet);
   enemies.forEach(drawEnemy);
   drawPlayerShip(player.x, player.y);
-
-  requestAnimationFrame(gameLoop); /* request next frame */
+  requestAnimationFrame(gameLoop);
 }
 
 
 /* ============================================================
    GAME OVER
-   Stops the loop, saves high score, shows the game over screen.
    ============================================================ */
 async function endGame() {
   gameRunning = false;
@@ -1222,15 +1302,15 @@ async function endGame() {
 /* ============================================================
    BUTTON WIRING
    ============================================================ */
-document.getElementById('start-btn').addEventListener('click', startCutscene);   /* title → cutscene */
-document.getElementById('restart-btn').addEventListener('click', startGame);      /* gameover → game */
+document.getElementById('start-btn').addEventListener('click', startCutscene);
+document.getElementById('restart-btn').addEventListener('click', startGame);
 
 
 /* ============================================================
-   INIT — runs once on page load
+   INIT
    ============================================================ */
-loadHighScore(); /* load saved high score from storage */
-resizeCanvas();  /* set canvas size before first frame */
+loadHighScore();
+resizeCanvas();
 </script>
 
 </body>
