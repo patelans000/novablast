@@ -4,60 +4,9 @@
 <meta charset="UTF-8">
 <title>Nova Blast</title>
 
-<!-- ============================================================
-  NOVA BLAST — prototype v0.1
-  ============================================================
-  FILE STRUCTURE (use Ctrl+F to jump to any section):
-  
-  [CSS]
-    COLOUR PALETTE         — all hex vars, change here to reskin
-    GLOBAL RESET           — box-sizing, body, font
-    SCREEN SYSTEM          — how screens show/hide
-    TITLE SCREEN CSS       — logo box, layout
-    BUTTON STYLES          — .btn and .btn-small
-    CUTSCENE CSS           — dialogue box, Nova portrait, skip btn
-    GAME SCREEN CSS        — canvas, HUD (lives + score)
-    GAME OVER CSS          — end screen layout
-
-  [HTML]
-    TITLE SCREEN           — logo placeholder + START button
-    CUTSCENE SCREEN        — Nova portrait + dialogue box + SKIP
-    GAME SCREEN            — canvas + HUD overlay
-    GAME OVER SCREEN       — score display + RETRY button
-
-  [JAVASCRIPT]
-    CONFIG                 — every tunable number lives here
-    HIGH SCORE             — load/save via window.storage
-    SCREEN MANAGER         — showScreen() helper
-    CUTSCENE / TYPEWRITER  — dialogue line playback
-    GAME SETUP             — canvas resize, initGame, startGame
-    INPUT                  — keyboard listeners
-    DRAW: PLAYER SHIP      — swap with ctx.drawImage when ready
-    DRAW: ENEMIES          — 3 alien types (scout/bruiser/swooper)
-    DRAW: ASTEROIDS        — polygon rock + HP pips + blink
-    DRAW: BULLET           — lilac laser bolt
-    DRAW: STARS            — scrolling starfield
-    UPDATE: STARS          — scroll stars downward
-    UPDATE: PLAYER         — movement + fire input
-    UPDATE: BULLETS        — move bullets, cull off-screen
-    DIFFICULTY             — dino-style score-tier system
-    UPDATE: ENEMIES        — spawn + move + cull
-    UPDATE: ASTEROIDS      — spawn + spin + move + cull (unlocks later)
-    COLLISION DETECTION    — bullet/enemy, bullet/asteroid, player hits
-    HUD UPDATE             — score + lives display
-    MAIN LOOP              — requestAnimationFrame game loop
-    GAME OVER              — stop loop, save score, show screen
-    BUTTON WIRING          — click handlers for all buttons
-    INIT                   — kick everything off
-  ============================================================ -->
-
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
-/* ============================================================
-   CUSTOM FONT — FluxDemo (embedded base64, no external file)
-   Applied to: HUD score numbers + game over score display
-   ============================================================ */
 @font-face {
   font-family: 'FluxDemo';
   src: url('FluxDemo.ttf') format('truetype');
@@ -65,10 +14,6 @@
   font-style: normal;
 }
 
-/* ============================================================
-   COLOUR PALETTE
-   Change any hex here and it ripples through the whole game.
-   ============================================================ */
 :root {
   --color-bg:        #090719;
   --color-bg-panel:  #261848;
@@ -84,9 +29,6 @@
   --color-warning:   #ffcba4;
 }
 
-/* ============================================================
-   GLOBAL RESET
-   ============================================================ */
 * { box-sizing: border-box; }
 
 html, body {
@@ -100,9 +42,6 @@ html, body {
   color: var(--color-text);
 }
 
-/* ============================================================
-   SCREEN SYSTEM
-   ============================================================ */
 #app {
   position: relative;
   width: 100%;
@@ -124,11 +63,9 @@ html, body {
 }
 .screen.active { display: flex; }
 
-/* ============================================================
-   TITLE SCREEN
-   ============================================================ */
 #title-screen {
-  gap: 40px;
+  gap: clamp(20px, 5vh, 40px);
+  padding: 24px 16px;
   background-color: #090719;
   background-image: url('assets/space-bg-recolored.jpg');
   background-size: cover;
@@ -136,11 +73,13 @@ html, body {
   background-repeat: no-repeat;
 }
 
-/* Logo — scales to fit, never overflows */
 #title-logo {
   width: min(118vw, 1100px);
+  max-height: 55vh;      /* keeps the logo from pushing the button off-screen on short viewports */
   height: auto;
+  object-fit: contain;
   display: block;
+  margin: 0 auto;
   filter:
     drop-shadow(0 0 7px rgba(245, 167, 199, 0.85))
     drop-shadow(0 0 20px rgba(212, 184, 240, 0.65));
@@ -155,23 +94,19 @@ html, body {
   max-width: min(42vw, 190px);
 }
 
-/* ── IMAGE BUTTONS ──────────────────────────────────────────
-   All three button images (start, skip, retry) use this class.
-   The image inside scales naturally — no hardcoded w/h on the
-   <img> tag, just max-width here so it never overflows. */
 .image-btn {
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
-  display: block;         /* block so it doesn't have inline gaps */
-  line-height: 0;         /* remove any baseline space under the img */
+  display: block;
+  line-height: 0;
 }
 .image-btn img {
   display: block;
-  width: auto;            /* let the image use its natural aspect ratio */
+  width: auto;
   height: auto;
-  max-width: min(60vw, 280px); /* caps width so it fits on small screens */
+  max-width: min(60vw, 280px);
   transition: transform 0.08s ease;
 }
 .image-btn:active img,
@@ -179,7 +114,6 @@ html, body {
   transform: translateY(4px) scaleY(0.97);
 }
 
-/* Fallback .btn for anywhere you still want a coded button */
 .btn {
   font-family: 'Press Start 2P', monospace;
   font-size: 16px;
@@ -201,9 +135,6 @@ html, body {
   border-bottom-width: 4px;
 }
 
-/* ============================================================
-   CUTSCENE SCREEN
-   ============================================================ */
 #cutscene-screen {
   width: 100%;
   height: 100%;
@@ -235,7 +166,6 @@ html, body {
   position: relative;
 }
 
-/* Nova's portrait sits beside the dialogue box. */
 #cutscene-portrait {
   position: absolute;
   top: 70%;
@@ -287,14 +217,10 @@ html, body {
   right: 20px;
   z-index: 3;
 }
-/* Skip button image slightly smaller than start */
 #skip-btn img {
   max-width: min(30vw, 140px);
 }
 
-/* ============================================================
-   GAME SCREEN
-   ============================================================ */
 #game-screen {
   width: 100%;
   height: 100%;
@@ -329,7 +255,6 @@ html, body {
   gap: 4px;
   transform: translateY(4px);
 }
-/* Heart images in HUD */
 #hud .lives img {
   width: 26px;
   height: 26px;
@@ -347,9 +272,6 @@ html, body {
   font-family: 'Press Start 2P', monospace;
 }
 
-/* ============================================================
-   GAME OVER SCREEN
-   ============================================================ */
 #gameover-screen {
   gap: 0;
   justify-content: center;
@@ -409,14 +331,11 @@ html, body {
 .score-row.best .score-label { color: var(--color-border); }
 .score-row.best .score-value { color: var(--color-border); font-size: 36px; }
 
-/* Retry button in game over card — slightly smaller than start */
 #restart-btn img {
   max-width: min(46vw, 180px);
 }
 
 @media (min-width: 600px) {
-  /* Slightly smaller than the base mobile-first size (min(118vw, 1100px))
-     so it doesn't dominate the screen on wider desktop viewports. */
   #title-logo {
     width: min(70vw, 820px);
   }
@@ -532,58 +451,31 @@ html, body {
 
 <div id="app">
 
-  <!-- ============================================================
-    TITLE SCREEN
-    Shows: Nova Blast logo + START button image
-    Swap logo.png and start-button.png for your real files.
-    The images scale automatically — no hardcoded w/h needed.
-    ============================================================ -->
   <div id="title-screen" class="screen active">
-
-    <!-- LOGO — scales to fit, never overflows -->
     <img id="title-logo" src="assets/nova blast logo.png" alt="Nova Blast">
-
-    <!-- START button — just drop in your PNG, it scales itself -->
     <button class="image-btn" id="start-btn">
       <img src="assets/start button.png" alt="START">
     </button>
-
   </div>
 
-
-  <!-- ============================================================
-    CUTSCENE SCREEN
-    ============================================================ -->
   <div id="cutscene-screen" class="screen">
-
     <button class="image-btn" id="skip-btn">
       <img src="assets/skip button.png" alt="SKIP">
     </button>
-
     <div id="cutscene-stage">
-
       <div id="dialogue-box">
         <span id="dialogue-name">NOVA</span>
         <div id="dialogue-text"></div>
         <div id="dialogue-continue">▼ click to continue</div>
       </div>
-
-      <!-- Nova portrait -->
       <div id="cutscene-portrait">
         <img src="assets/nova drawing.png" alt="Nova">
       </div>
-
     </div>
   </div>
 
-
-  <!-- ============================================================
-    GAME SCREEN
-    ============================================================ -->
   <div id="game-screen" class="screen">
-
     <canvas id="game-canvas"></canvas>
-
     <div id="hud">
       <div class="lives" id="lives-display">♥ ♥ ♥</div>
       <div class="score-box">
@@ -593,13 +485,8 @@ html, body {
         <div id="score-display" style="font-size:28px;line-height:1.2;">0</div>
       </div>
     </div>
-
   </div>
 
-
-  <!-- ============================================================
-    GAME OVER SCREEN
-    ============================================================ -->
   <div id="gameover-screen" class="screen">
     <div id="gameover-card">
       <h2>GAME OVER</h2>
@@ -613,36 +500,24 @@ html, body {
           <span class="score-value" id="final-high">0</span>
         </div>
       </div>
-      <!-- RETRY button — scales itself -->
       <button class="image-btn" id="restart-btn">
         <img src="assets/retry button.png" alt="RETRY">
       </button>
     </div>
   </div>
 
-</div><!-- /#app -->
+</div>
 
 
 <script>
-/* ============================================================
-   IMAGE BUTTON PRESS EFFECT
-   Works on all .image-btn elements automatically.
-   ============================================================ */
 document.querySelectorAll('.image-btn').forEach(btn => {
   btn.addEventListener('mousedown',  () => btn.classList.add('pressed'));
   btn.addEventListener('mouseup',    () => btn.classList.remove('pressed'));
   btn.addEventListener('mouseleave', () => btn.classList.remove('pressed'));
-  /* Touch support */
   btn.addEventListener('touchstart', () => btn.classList.add('pressed'),    { passive: true });
   btn.addEventListener('touchend',   () => btn.classList.remove('pressed'), { passive: true });
 });
 
-
-/* ============================================================
-   GAME ASSET IMAGES
-   Add your file names here. Errors are silently caught so the
-   game still runs even if a file is missing.
-   ============================================================ */
 function loadImg(src) {
   const img = new Image();
   img.src = src;
@@ -657,13 +532,9 @@ const alienImg3        = loadImg('assets/alien 3.png');
 const asteroidBigImg   = loadImg('assets/bigger asteroid.png');
 const asteroidSmallImg = loadImg('assets/smaller asteroid.png');
 const asteroidBigHitImg = loadImg('assets/bigger asteroid hit.png');
-const asteroidSmallHitImg = loadImg('assets/smallеr asteroid hit.png');
+const asteroidSmallHitImg = loadImg('assets/smaller asteroid hit.png');
 const heartImg         = loadImg('assets/heart life.png');
 
-
-/* ============================================================
-   CONFIG — every tunable number lives here
-   ============================================================ */
 const CONFIG = {
 
   canvas: { width: 480, height: 640 },
@@ -685,13 +556,6 @@ const CONFIG = {
     color: '#f5a7c7'
   },
 
-  /* Dino-style difficulty tiers.
-     Each tier is a bigger, more noticeable jump than the last —
-     enemy speed and spawn rate both ramp harder late-game, mirroring
-     how the Chrome dino run gets visibly faster/denser over time.
-     Asteroids switch on at score 100, but start slow: sparse
-     (long asteroidSpawnInterval) and slow-moving, then ramp up
-     tier by tier just like everything else. */
   difficulty: [
     { score: 0,    enemySpeed: 1.1, spawnInterval: 1500, asteroidSpeed: 0,   asteroidsActive: false, asteroidSpawnInterval: 0    },
     { score: 100,  enemySpeed: 1.6, spawnInterval: 1200, asteroidSpeed: 0.5, asteroidsActive: true,  asteroidSpawnInterval: 4500 },
@@ -701,7 +565,6 @@ const CONFIG = {
     { score: 1200, enemySpeed: 4.9, spawnInterval: 330,  asteroidSpeed: 2.2, asteroidsActive: true,  asteroidSpawnInterval: 1300 }
   ],
 
-  /* 3 alien types */
   enemy: {
     width: 28,
     height: 28,
@@ -745,10 +608,6 @@ const CONFIG = {
 
 };
 
-
-/* ============================================================
-   HIGH SCORE
-   ============================================================ */
 let highScore = 0;
 
 async function loadHighScore() {
@@ -765,10 +624,6 @@ async function saveHighScore(score) {
   try { await window.storage.set('nova-blast-highscore', String(score)); } catch (e) {}
 }
 
-
-/* ============================================================
-   SCREEN MANAGER
-   ============================================================ */
 const screens = {
   title:    document.getElementById('title-screen'),
   cutscene: document.getElementById('cutscene-screen'),
@@ -781,10 +636,6 @@ function showScreen(name) {
   screens[name].classList.add('active');
 }
 
-
-/* ============================================================
-   CUTSCENE / TYPEWRITER DIALOGUE
-   ============================================================ */
 let dialogueIndex = 0;
 let typeInterval  = null;
 
@@ -830,10 +681,6 @@ document.getElementById('skip-btn').addEventListener('click', () => {
   startGame();
 });
 
-
-/* ============================================================
-   GAME SETUP
-   ============================================================ */
 const canvas = document.getElementById('game-canvas');
 const ctx    = canvas.getContext('2d');
 
@@ -885,10 +732,6 @@ function startGame() {
   requestAnimationFrame(gameLoop);
 }
 
-
-/* ============================================================
-   INPUT
-   ============================================================ */
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
@@ -896,12 +739,6 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-
-/* ============================================================
-   DRAW: PLAYER SHIP
-   Swap ctx.drawImage line with your sprite when ready.
-   Sprite: space ship.png — 32×32px transparent PNG
-   ============================================================ */
 function drawPlayerShip(x, y) {
   const now = performance.now();
   const flashing = now < playerFlashUntil;
@@ -910,7 +747,6 @@ function drawPlayerShip(x, y) {
   if (playerShipImg.complete && playerShipImg.naturalWidth > 0) {
     ctx.drawImage(playerShipImg, x, y, CONFIG.player.width, CONFIG.player.height);
   } else {
-    /* Fallback placeholder rectangle if image hasn't loaded */
     ctx.fillStyle = flashing ? '#ff8fab' : '#f5a7c7';
     ctx.fillRect(x, y, CONFIG.player.width, CONFIG.player.height);
     ctx.strokeStyle = '#fff0f8'; ctx.lineWidth = 1;
@@ -924,15 +760,9 @@ function drawPlayerShip(x, y) {
   ctx.globalAlpha = 1.0;
 }
 
-
-/* ============================================================
-   DRAW: ENEMIES
-   3 alien types — each maps to its own image file.
-   Sprites: alien 1.png / alien 2.png / alien 3.png — 28×28px
-   ============================================================ */
 function drawEnemy(enemy) {
-  const w = CONFIG.enemy.width;   /* 28 */
-  const h = CONFIG.enemy.height;  /* 28 */
+  const w = CONFIG.enemy.width;
+  const h = CONFIG.enemy.height;
   const now = performance.now();
   const flashing = enemy.flashUntil && now < enemy.flashUntil;
   if (flashing) ctx.globalAlpha = 0.5;
@@ -943,7 +773,6 @@ function drawEnemy(enemy) {
   if (img && img.complete && img.naturalWidth > 0) {
     ctx.drawImage(img, enemy.x, enemy.y, w, h);
   } else {
-    /* Fallback placeholder */
     const colours = { scout: '#7be38a', bruiser: '#4cd964', swooper: '#a8f0b0' };
     ctx.fillStyle = colours[enemy.type] || '#7be38a';
     ctx.fillRect(enemy.x, enemy.y, w, h);
@@ -959,12 +788,6 @@ function drawEnemy(enemy) {
   ctx.globalAlpha = 1.0;
 }
 
-
-/* ============================================================
-   DRAW: ASTEROIDS
-   Two size variants mapping to two image files.
-   Sprites: bigger asteroid.png (~116×116px) / smaller asteroid.png (~76×76px)
-   ============================================================ */
 function drawAsteroid(ast) {
   const now      = performance.now();
   const r        = ast.radius;
@@ -978,7 +801,6 @@ function drawAsteroid(ast) {
   if (img && img.complete && img.naturalWidth > 0) {
     ctx.drawImage(img, -r, -r, r * 2, r * 2);
   } else {
-    /* Fallback placeholder */
     const size = r * 2;
     ctx.fillStyle = '#7a6a8a';
     ctx.fillRect(-r, -r, size, size);
@@ -1016,20 +838,11 @@ function updateAsteroidHitEffects(timestamp) {
   });
 }
 
-
-/* ============================================================
-   DRAW: BULLET
-   Sprite: bullet.png — 4×14px (optional, coded version works fine)
-   ============================================================ */
 function drawBullet(bullet) {
   ctx.fillStyle = CONFIG.bullet.color;
   ctx.fillRect(bullet.x, bullet.y, CONFIG.bullet.width, CONFIG.bullet.height);
 }
 
-
-/* ============================================================
-   DRAW: STARS
-   ============================================================ */
 function drawStars() {
   stars.forEach(s => {
     ctx.globalAlpha = s.opacity;
@@ -1039,10 +852,6 @@ function drawStars() {
   ctx.globalAlpha = 1;
 }
 
-
-/* ============================================================
-   UPDATE: STARS
-   ============================================================ */
 function updateStars() {
   stars.forEach(s => {
     s.y += CONFIG.star.speed;
@@ -1050,10 +859,6 @@ function updateStars() {
   });
 }
 
-
-/* ============================================================
-   UPDATE: PLAYER
-   ============================================================ */
 function updatePlayer() {
   if (keys['ArrowLeft'] || keys['KeyA']) player.x -= CONFIG.player.speed;
   if (keys['ArrowRight'] || keys['KeyD']) player.x += CONFIG.player.speed;
@@ -1071,23 +876,11 @@ function tryFire() {
   });
 }
 
-
-/* ============================================================
-   UPDATE: BULLETS
-   ============================================================ */
 function updateBullets() {
   bullets.forEach(b => b.y -= CONFIG.bullet.speed);
   bullets = bullets.filter(b => b.y + CONFIG.bullet.height > 0);
 }
 
-
-/* ============================================================
-   DIFFICULTY
-   Returns the current tier based on score, dino-run style: the
-   further you get, the faster/denser things get, in clear steps
-   rather than a smooth ramp — so each step-up actually reads as
-   a step-up.
-   ============================================================ */
 function getDifficultyIndex() {
   const tiers = CONFIG.difficulty;
   for (let i = tiers.length - 1; i >= 0; i--) {
@@ -1100,10 +893,6 @@ function getDifficulty() {
   return CONFIG.difficulty[getDifficultyIndex()];
 }
 
-
-/* ============================================================
-   UPDATE: ENEMIES
-   ============================================================ */
 function updateEnemies(timestamp) {
   const diff = getDifficulty();
   if (timestamp - lastSpawn > diff.spawnInterval) { lastSpawn = timestamp; spawnEnemy(); }
@@ -1128,13 +917,6 @@ function spawnEnemy() {
   }
 }
 
-
-/* ============================================================
-   UPDATE: ASTEROIDS
-   Asteroids only spawn once the current difficulty tier has
-   asteroidsActive: true — so they're introduced later in a run
-   instead of being on-screen from the very first second.
-   ============================================================ */
 function makeAsteroidVerts(r) {
   const verts = [];
   for (let i = 0; i < 9; i++) {
@@ -1162,17 +944,13 @@ function spawnAsteroid() {
 
 function updateAsteroids(timestamp) {
   const diff = getDifficulty();
-  if (!diff.asteroidsActive) return; /* not unlocked yet at this score */
+  if (!diff.asteroidsActive) return;
 
   if (timestamp - lastAsteroidSpawn > diff.asteroidSpawnInterval) { lastAsteroidSpawn = timestamp; spawnAsteroid(); }
   asteroids.forEach(a => { a.y += diff.asteroidSpeed; a.angle += a.spinSpeed; });
   asteroids = asteroids.filter(a => a.y - a.radius < CONFIG.canvas.height + 10);
 }
 
-
-/* ============================================================
-   COLLISION DETECTION
-   ============================================================ */
 function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
 }
@@ -1190,7 +968,6 @@ function checkCollisions() {
     const b = bullets[bi];
     let hit = false;
 
-    /* Bullet vs enemy */
     for (let ei = enemies.length - 1; ei >= 0; ei--) {
       const e = enemies[ei];
       if (rectsOverlap(b.x, b.y, CONFIG.bullet.width, CONFIG.bullet.height, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height)) {
@@ -1202,7 +979,6 @@ function checkCollisions() {
     }
     if (hit) { bullets.splice(bi, 1); continue; }
 
-    /* Bullet vs asteroid */
     for (let ai = asteroids.length - 1; ai >= 0; ai--) {
       const a = asteroids[ai];
       if (circleRect(a.x, a.y, a.radius, b.x, b.y, CONFIG.bullet.width, CONFIG.bullet.height)) {
@@ -1223,7 +999,6 @@ function checkCollisions() {
     }
   }
 
-  /* Enemies vs player */
   for (let ei = enemies.length - 1; ei >= 0; ei--) {
     const e = enemies[ei];
     if (rectsOverlap(player.x, player.y, player.width, player.height, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height)) {
@@ -1232,7 +1007,6 @@ function checkCollisions() {
     }
   }
 
-  /* Asteroids vs player */
   for (let ai = asteroids.length - 1; ai >= 0; ai--) {
     const a = asteroids[ai];
     if (circleRect(a.x, a.y, a.radius, player.x, player.y, player.width, player.height)) {
@@ -1242,17 +1016,10 @@ function checkCollisions() {
   }
 }
 
-
-/* ============================================================
-   HUD UPDATE
-   Swap ♥ text for heart.png images once you have the asset.
-   Heart sprite: heart life.png — 20×20px
-   ============================================================ */
 function updateHUD() {
   document.getElementById('score-display').textContent      = score;
   document.getElementById('high-score-display').textContent = Math.max(highScore, score);
 
-  /* Lives — use heart image if loaded, fallback to ♥ text */
   const livesEl = document.getElementById('lives-display');
   if (heartImg.complete && heartImg.naturalWidth > 0) {
     livesEl.innerHTML = '';
@@ -1268,10 +1035,6 @@ function updateHUD() {
   }
 }
 
-
-/* ============================================================
-   MAIN LOOP
-   ============================================================ */
 function gameLoop(timestamp) {
   if (!gameRunning) return;
   ctx.clearRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
@@ -1286,10 +1049,6 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-
-/* ============================================================
-   GAME OVER
-   ============================================================ */
 async function endGame() {
   gameRunning = false;
   await saveHighScore(score);
@@ -1298,17 +1057,9 @@ async function endGame() {
   showScreen('gameover');
 }
 
-
-/* ============================================================
-   BUTTON WIRING
-   ============================================================ */
 document.getElementById('start-btn').addEventListener('click', startCutscene);
 document.getElementById('restart-btn').addEventListener('click', startGame);
 
-
-/* ============================================================
-   INIT
-   ============================================================ */
 loadHighScore();
 resizeCanvas();
 </script>
