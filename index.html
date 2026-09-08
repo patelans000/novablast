@@ -535,6 +535,101 @@ const asteroidBigHitImg = loadImg('assets/bigger asteroid hit.png');
 const asteroidSmallHitImg = loadImg('assets/smaller asteroid hit.png');
 const heartImg         = loadImg('assets/heart life.png');
 
+
+/* ============================================================
+   AUDIO
+   Music + SFX. The source files run hot, so every volume below
+   is knocked down from the file's native level — tweak the
+   `volume` values here if you want things louder/quieter, this
+   is the only place they're set.
+   ============================================================ */
+function loadAudio(src, { loop = false, volume = 1 } = {}) {
+  const audio = new Audio(src);
+  audio.loop = loop;
+  audio.volume = volume;
+  audio.preload = 'auto';
+  audio.onerror = () => console.warn('Could not load audio:', src);
+  return audio;
+}
+
+const SOUND = {
+  titleMusic:    loadAudio('sound/Lil_Hero_-_Radar__Filtered_Instrumental_.mp3',   { loop: true,  volume: 0.20 }),
+  dialogueMusic: loadAudio('sound/Lil_Hero_-_Gun_Show__Filtered_Instrumental_.mp3', { loop: false, volume: 0.15 }),
+  gameMusic:     loadAudio('sound/Cece_Natalie_-_Gymnastics__HQ_instrumental_.mp3', { loop: true,  volume: 0.20 }),
+  textBlip:      loadAudio('sound/Text_Blip_Looped.wav',                           { loop: true,  volume: 0.80 })
+};
+
+/* Gun Show doesn't feel right from 0:00 for dialogue — it kicks in
+   properly around 14s, so that's where playback starts each time. */
+const DIALOGUE_MUSIC_START_SEC = 14;
+
+/* Native `loop` would restart Gun Show at 0:00 — we want it to
+   keep replaying from 0:14 instead, so this handles that manually
+   in case someone just sits on the cutscene indefinitely. */
+SOUND.dialogueMusic.addEventListener('ended', () => {
+  SOUND.dialogueMusic.currentTime = DIALOGUE_MUSIC_START_SEC;
+  SOUND.dialogueMusic.play().catch(() => {});
+});
+
+function stopAllMusic() {
+  [SOUND.titleMusic, SOUND.dialogueMusic, SOUND.gameMusic].forEach(a => a.pause());
+}
+
+function playTitleMusic() {
+  stopAllMusic();
+  SOUND.titleMusic.currentTime = 0;
+  SOUND.titleMusic.play().catch(() => {});
+}
+
+function playDialogueMusic() {
+  stopAllMusic();
+  SOUND.dialogueMusic.currentTime = DIALOGUE_MUSIC_START_SEC;
+  SOUND.dialogueMusic.play().catch(() => {});
+}
+
+function playGameMusic() {
+  stopAllMusic();
+  SOUND.gameMusic.currentTime = 0;
+  SOUND.gameMusic.play().catch(() => {});
+}
+
+/* Text_Blip_Looped.wav is a seamless loop — it's meant to play
+   continuously for the duration a line is typing, not get
+   restarted on every character. Restarting the same element every
+   ~28ms was interrupting the seek before any sound could come out,
+   which is why it was silent. */
+function startTextBlip() {
+  SOUND.textBlip.currentTime = 0;
+  SOUND.textBlip.play().catch(() => {});
+}
+function stopTextBlip() {
+  SOUND.textBlip.pause();
+}
+
+/* Browsers block audio until a user gesture. Try to start title
+   music immediately; if that's blocked, the first click/keypress
+   anywhere on the page starts it instead (only while still on the
+   title screen — if the player already moved on, do nothing). */
+/* True autoplay-with-sound is blocked by every major browser
+   regardless of what a site does — there's no way around that.
+   The standard workaround: start muted (silent autoplay is always
+   allowed), then unmute the instant there's any sign of life on
+   the page. Unmuting an already-playing element isn't subject to
+   the same restriction as starting playback, so even something as
+   passive as moving the mouse is enough — no click required. */
+SOUND.titleMusic.muted = true;
+SOUND.titleMusic.play().catch(() => {});
+function unlockAudioOnce() {
+  SOUND.titleMusic.muted = false;
+  /* Fallback for the rare case autoplay was blocked outright. */
+  if (SOUND.titleMusic.paused && screens.title.classList.contains('active')) {
+    playTitleMusic();
+  }
+}
+document.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+document.addEventListener('keydown', unlockAudioOnce, { once: true });
+document.addEventListener('pointermove', unlockAudioOnce, { once: true });
+
 const CONFIG = {
 
   canvas: { width: 480, height: 640 },
@@ -642,6 +737,7 @@ let typeInterval  = null;
 function startCutscene() {
   dialogueIndex = 0;
   showScreen('cutscene');
+  playDialogueMusic();
   playDialogueLine();
 }
 
@@ -652,10 +748,14 @@ function playDialogueLine() {
   const textEl = document.getElementById('dialogue-text');
   textEl.textContent = '';
   let charIndex = 0;
+  startTextBlip();
   typeInterval = setInterval(() => {
     textEl.textContent += line.text[charIndex];
     charIndex++;
-    if (charIndex >= line.text.length) clearInterval(typeInterval);
+    if (charIndex >= line.text.length) {
+      clearInterval(typeInterval);
+      stopTextBlip();
+    }
   }, CONFIG.dialogue.typeSpeedMs);
 }
 
@@ -664,6 +764,7 @@ function advanceDialogue() {
   const textEl = document.getElementById('dialogue-text');
   if (textEl.textContent.length < line.text.length) {
     clearInterval(typeInterval);
+    stopTextBlip();
     textEl.textContent = line.text;
     return;
   }
@@ -678,6 +779,7 @@ function advanceDialogue() {
 document.getElementById('dialogue-box').addEventListener('click', advanceDialogue);
 document.getElementById('skip-btn').addEventListener('click', () => {
   clearInterval(typeInterval);
+  stopTextBlip();
   startGame();
 });
 
@@ -729,6 +831,7 @@ function startGame() {
   resizeCanvas();
   initGame();
   showScreen('game');
+  playGameMusic();
   requestAnimationFrame(gameLoop);
 }
 
@@ -1055,6 +1158,7 @@ async function endGame() {
   document.getElementById('final-score').textContent = score;
   document.getElementById('final-high').textContent  = highScore;
   showScreen('gameover');
+  playTitleMusic(); /* Radar plays on the retry screen as well as the title */
 }
 
 document.getElementById('start-btn').addEventListener('click', startCutscene);
