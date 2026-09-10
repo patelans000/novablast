@@ -559,13 +559,10 @@ const SOUND = {
   textBlip:      loadAudio('sound/Text_Blip_Looped.wav',                           { loop: true,  volume: 0.80 })
 };
 
-/* Gun Show doesn't feel right from 0:00 for dialogue — it kicks in
-   properly around 14s, so that's where playback starts each time. */
+
 const DIALOGUE_MUSIC_START_SEC = 14;
 
-/* Native `loop` would restart Gun Show at 0:00 — we want it to
-   keep replaying from 0:14 instead, so this handles that manually
-   in case someone just sits on the cutscene indefinitely. */
+
 SOUND.dialogueMusic.addEventListener('ended', () => {
   SOUND.dialogueMusic.currentTime = DIALOGUE_MUSIC_START_SEC;
   SOUND.dialogueMusic.play().catch(() => {});
@@ -593,11 +590,7 @@ function playGameMusic() {
   SOUND.gameMusic.play().catch(() => {});
 }
 
-/* Text_Blip_Looped.wav is a seamless loop — it's meant to play
-   continuously for the duration a line is typing, not get
-   restarted on every character. Restarting the same element every
-   ~28ms was interrupting the seek before any sound could come out,
-   which is why it was silent. */
+
 function startTextBlip() {
   SOUND.textBlip.currentTime = 0;
   SOUND.textBlip.play().catch(() => {});
@@ -606,17 +599,8 @@ function stopTextBlip() {
   SOUND.textBlip.pause();
 }
 
-/* Browsers block audio until a user gesture. Try to start title
-   music immediately; if that's blocked, the first click/keypress
-   anywhere on the page starts it instead (only while still on the
-   title screen — if the player already moved on, do nothing). */
-/* True autoplay-with-sound is blocked by every major browser
-   regardless of what a site does — there's no way around that.
-   The standard workaround: start muted (silent autoplay is always
-   allowed), then unmute the instant there's any sign of life on
-   the page. Unmuting an already-playing element isn't subject to
-   the same restriction as starting playback, so even something as
-   passive as moving the mouse is enough — no click required. */
+
+ 
 SOUND.titleMusic.muted = true;
 SOUND.titleMusic.play().catch(() => {});
 function unlockAudioOnce() {
