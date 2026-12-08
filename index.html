@@ -73,6 +73,88 @@ html, body {
   background-repeat: no-repeat;
 }
 
+#citations-btn {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  transform: none;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  line-height: 1.4;
+  color: var(--color-text-dim);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-text-dim);
+  padding: 0 2px 3px;
+  cursor: pointer;
+  z-index: 5;
+}
+
+#citations-btn:active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  transform: translateY(1px);
+}
+
+#citations-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(9, 7, 25, 0.82);
+}
+
+#citations-modal.open {
+  display: flex;
+}
+
+#citations-card {
+  width: min(90vw, 520px);
+  max-height: min(82vh, 520px);
+  overflow-y: auto;
+  background: var(--color-bg-panel);
+  border: 3px solid var(--color-border);
+  padding: 20px 24px 22px;
+  color: var(--color-text-dim);
+  font-size: 8px;
+  line-height: 1.9;
+  text-align: center;
+}
+
+#citations-card h2 {
+  margin: 0 0 16px;
+  color: var(--color-primary);
+  font-size: 14px;
+  text-align: center;
+}
+
+#citations-card a {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+#citations-card a:hover,
+#citations-card a:focus {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+#citations-close {
+  display: block;
+  margin: 16px auto 0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: #1a1035;
+  background: var(--color-primary);
+  border: none;
+  border-bottom: 4px solid #c0607e;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
 #title-logo {
   width: min(118vw, 1100px);
   max-height: 55vh;      /* keeps the logo from pushing the button off-screen on short viewports */
@@ -92,6 +174,92 @@ html, body {
 
 #start-btn img {
   max-width: min(42vw, 190px);
+}
+
+.title-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-btn {
+  min-width: 0;
+}
+
+.mode-btn img {
+  width: min(42vw, 190px);
+  height: 72px;
+  object-fit: contain;
+}
+
+#salvage-btn img {
+  width: min(48vw, 220px);
+  height: 84px;
+}
+
+.ship-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ship-choice {
+  width: 72px;
+  height: 72px;
+  padding: 8px;
+  border: 3px solid transparent;
+  background: rgba(38, 24, 72, 0.88);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ship-choice img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ship-choice.selected {
+  border-color: var(--color-mint);
+  box-shadow: 0 0 14px rgba(168, 230, 207, 0.55);
+}
+
+#ship-screen {
+  gap: 24px;
+  background-color: #090719;
+  background-image: url('assets/space-bg-recolored.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+#ship-screen h2 {
+  margin: 0;
+  color: var(--color-peach);
+  font-size: clamp(14px, 3vw, 20px);
+  text-align: center;
+  letter-spacing: 2px;
+}
+
+#ship-screen .ship-picker {
+  gap: clamp(10px, 3vw, 24px);
+}
+
+#ship-screen .ship-choice {
+  width: clamp(88px, 23vw, 150px);
+  height: clamp(88px, 23vw, 150px);
+  padding: 12px;
+  background: rgba(38, 24, 72, 0.92);
+}
+
+#ship-launch-btn img {
+  max-width: min(46vw, 180px);
 }
 
 .image-btn {
@@ -272,6 +440,34 @@ html, body {
   font-family: 'Press Start 2P', monospace;
 }
 
+#hud .classic-hud,
+#hud .salvage-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+#hud .salvage-hud {
+  display: none;
+  gap: 10px;
+  min-width: 132px;
+  text-align: right;
+}
+
+#hud .salvage-hud .label {
+  color: var(--color-peach);
+  font-size: 9px;
+  font-family: 'Press Start 2P', monospace;
+}
+
+#hud .salvage-hud .value {
+  color: var(--color-primary);
+  font-family: 'FluxDemo', monospace;
+  font-size: 28px;
+  line-height: 1;
+  margin-top: 5px;
+}
+
 #gameover-screen {
   gap: 0;
   justify-content: center;
@@ -333,6 +529,84 @@ html, body {
 
 #restart-btn img {
   max-width: min(46vw, 180px);
+}
+
+#success-screen {
+  gap: 18px;
+  justify-content: center;
+  align-items: center;
+  background-color: #090719;
+  background-image: url('assets/space-bg-recolored.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+#success-card {
+  position: relative;
+  background: var(--color-bg-panel);
+  border: 3px solid var(--color-border);
+  padding: 30px 34px 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(90vw, 720px);
+  min-height: 240px;
+}
+
+#success-card h2 {
+  color: var(--color-mint);
+  font-size: 20px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+#success-nova {
+  position: absolute;
+  right: -20px;
+  bottom: -45px;
+  width: min(40vw, 280px);
+  height: min(56vh, 370px);
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+  transform: translateY(0);
+  animation: successNovaFloat 3s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes successNovaFloat {
+  0%, 100% { transform: translateY(0) rotate(9deg); }
+  50% { transform: translateY(-14px) rotate(9deg); }
+}
+
+#success-retry-btn img {
+  max-width: 130px;
+}
+
+#success-retry-btn {
+  position: relative;
+  z-index: 3;
+}
+
+#success-copy {
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.9;
+  max-width: calc(100% - 250px);
+  margin: 0;
+}
+
+#mode-hud {
+  position: absolute;
+  top: 52px;
+  left: 24px;
+  color: var(--color-mint);
+  font-size: 10px;
+  line-height: 1.8;
+  pointer-events: none;
+  display: none;
 }
 
 @media (min-width: 600px) {
@@ -406,6 +680,37 @@ html, body {
 }
 
 @media (max-width: 599px) {
+  #success-card {
+    width: 92vw;
+    min-height: 220px;
+    padding: 24px 20px 54px;
+  }
+
+  #success-card h2 {
+    font-size: 16px;
+  }
+
+  #success-copy {
+    max-width: calc(100% - 145px);
+    font-size: 11px;
+    line-height: 1.9;
+  }
+
+  #success-nova {
+    right: -8px;
+    bottom: -22px;
+    width: min(54vw, 220px);
+    height: min(48vh, 300px);
+  }
+
+  #success-retry-btn {
+    margin: 0;
+  }
+
+  #success-retry-btn img {
+    max-width: 110px;
+  }
+
   #title-logo {
     width: min(96vw, 620px);
   }
@@ -453,9 +758,15 @@ html, body {
 
   <div id="title-screen" class="screen active">
     <img id="title-logo" src="assets/nova blast logo.png" alt="Nova Blast">
-    <button class="image-btn" id="start-btn">
-      <img src="assets/start button.png" alt="START">
-    </button>
+    <div class="title-modes">
+      <button class="image-btn mode-btn" id="start-btn">
+        <img src="assets/classic button.png" alt="CLASSIC">
+      </button>
+      <button class="image-btn mode-btn" id="salvage-btn">
+        <img src="assets/salvage run button.png" alt="SALVAGE RUN">
+      </button>
+    </div>
+    <button id="citations-btn" type="button">CITATIONS</button>
   </div>
 
   <div id="cutscene-screen" class="screen">
@@ -474,17 +785,58 @@ html, body {
     </div>
   </div>
 
+  <div id="ship-screen" class="screen">
+    <h2>CHOOSE YOUR SHIP</h2>
+    <div class="ship-picker" aria-label="Choose your ship">
+      <button class="ship-choice selected" data-ship="1" aria-label="Choose ship 1">
+        <img src="assets/space ship.png" alt="Ship 1">
+      </button>
+      <button class="ship-choice" data-ship="2" aria-label="Choose ship 2">
+        <img src="assets/ship 2.png" alt="Ship 2">
+      </button>
+      <button class="ship-choice" data-ship="3" aria-label="Choose ship 3">
+        <img src="assets/ship 3.png" alt="Ship 3">
+      </button>
+    </div>
+    <button class="image-btn" id="ship-launch-btn">
+      <img src="assets/start button.png" alt="START">
+    </button>
+  </div>
+
   <div id="game-screen" class="screen">
     <canvas id="game-canvas"></canvas>
     <div id="hud">
       <div class="lives" id="lives-display">♥ ♥ ♥</div>
       <div class="score-box">
-        <div class="label">HIGH SCORE</div>
-        <div id="high-score-display" style="font-size:28px;line-height:1.2;">0</div>
-        <div class="label" style="margin-top:8px;">SCORE</div>
-        <div id="score-display" style="font-size:28px;line-height:1.2;">0</div>
+        <div class="classic-hud" id="classic-hud">
+          <div class="label">HIGH SCORE</div>
+          <div id="high-score-display" style="font-size:28px;line-height:1.2;">0</div>
+          <div class="label" style="margin-top:8px;">SCORE</div>
+          <div id="score-display" style="font-size:28px;line-height:1.2;">0</div>
+        </div>
+        <div class="salvage-hud" id="salvage-hud">
+          <div>
+            <div class="label">TIME</div>
+            <div class="value" id="time-display">60</div>
+          </div>
+          <div>
+            <div class="label">PODS</div>
+            <div class="value" id="pods-display">0 / 10</div>
+          </div>
+        </div>
       </div>
     </div>
+  </div>
+
+  <div id="success-screen" class="screen">
+    <div id="success-card">
+      <h2>YOU DID IT!</h2>
+      <img id="success-nova" src="assets/nova drawing.png" alt="Nova">
+      <p id="success-copy">All 10 supply pods recovered. The outer colonies are back on the map!</p>
+    </div>
+    <button class="image-btn" id="success-retry-btn">
+      <img src="assets/retry button.png" alt="RETRY">
+    </button>
   </div>
 
   <div id="gameover-screen" class="screen">
@@ -508,6 +860,18 @@ html, body {
 
 </div>
 
+  <div id="citations-modal" role="dialog" aria-modal="true" aria-labelledby="citations-title">
+    <div id="citations-card">
+      <h2 id="citations-title">CITATIONS</h2>
+      <div>Radar - Lil Hero: <a href="https://www.youtube.com/watch?v=K2MIvqTxK94" target="_blank" rel="noopener noreferrer">YouTube</a></div>
+      <div>Gun Show - Lil Hero: <a href="https://music.apple.com/us/song/gun-show/1700326041" target="_blank" rel="noopener noreferrer">Apple Music</a></div>
+      <div>Gymnastics - Cece Natalie: <a href="https://www.youtube.com/watch?v=5caUtGCvsOs" target="_blank" rel="noopener noreferrer">YouTube</a></div>
+      <div>Text Blip - JFLHV: <a href="https://www.youtube.com/@JFLHV" target="_blank" rel="noopener noreferrer">YouTube</a></div>
+      <div>Flux Demo font: <a href="https://www.1001fonts.com/fluxdemo-font.html" target="_blank" rel="noopener noreferrer">1001 Fonts</a></div>
+      <div>Space background - Magnific: <a href="https://www.magnific.com/free-vector/outer-space-background-with-planets-stars_36102448.htm" target="_blank" rel="noopener noreferrer">Magnific</a></div>
+      <button id="citations-close" type="button">CLOSE</button>
+    </div>
+  </div>
 
 <script>
 document.querySelectorAll('.image-btn').forEach(btn => {
@@ -526,6 +890,8 @@ function loadImg(src) {
 }
 
 const playerShipImg    = loadImg('assets/space ship.png');
+const playerShipImg2   = loadImg('assets/ship 2.png');
+const playerShipImg3   = loadImg('assets/ship 3.png');
 const alienImg1        = loadImg('assets/alien 1.png');
 const alienImg2        = loadImg('assets/alien 2.png');
 const alienImg3        = loadImg('assets/alien 3.png');
@@ -534,6 +900,7 @@ const asteroidSmallImg = loadImg('assets/smaller asteroid.png');
 const asteroidBigHitImg = loadImg('assets/bigger asteroid hit.png');
 const asteroidSmallHitImg = loadImg('assets/smaller asteroid hit.png');
 const heartImg         = loadImg('assets/heart life.png');
+const medPackImg       = loadImg('assets/med pack.png');
 
 
 /* ============================================================
@@ -665,6 +1032,15 @@ const CONFIG = {
     blinkHz: 8
   },
 
+  salvage: {
+    durationMs: 60000,
+    goal: 10,
+    podWidth: 56,
+    podHeight: 56,
+    podSpeed: 1.8,
+    spawnInterval: 1800
+  },
+
   flash: {
     duration:       140,
     playerDuration: 700,
@@ -682,6 +1058,12 @@ const CONFIG = {
       { name: 'NOVA', text: "The outer colonies went dark and I can't reach anyone out there." },
       { name: 'NOVA', text: "You're the only pilot I trust to fly out and find out what happened." },
       { name: 'NOVA', text: "Stay sharp. I'll be watching your signal the whole way." }
+    ],
+    salvageLines: [
+      { name: 'NOVA', text: "Pilot, a supply convoy broke apart near the asteroid belt." },
+      { name: 'NOVA', text: "Ten sealed supply pods are drifting into hostile space." },
+      { name: 'NOVA', text: "Recover every pod within sixty seconds and bring the convoy data back." },
+      { name: 'NOVA', text: "Stay fast, stay sharp. Those colonies are counting on you." }
     ]
   }
 
@@ -706,8 +1088,10 @@ async function saveHighScore(score) {
 const screens = {
   title:    document.getElementById('title-screen'),
   cutscene: document.getElementById('cutscene-screen'),
+  ship:     document.getElementById('ship-screen'),
   game:     document.getElementById('game-screen'),
-  gameover: document.getElementById('gameover-screen')
+  gameover: document.getElementById('gameover-screen'),
+  success:  document.getElementById('success-screen')
 };
 
 function showScreen(name) {
@@ -717,8 +1101,11 @@ function showScreen(name) {
 
 let dialogueIndex = 0;
 let typeInterval  = null;
+let selectedMode = 'classic';
+let selectedShip = '1';
 
-function startCutscene() {
+function startCutscene(mode = 'classic') {
+  selectedMode = mode;
   dialogueIndex = 0;
   showScreen('cutscene');
   playDialogueMusic();
@@ -727,7 +1114,8 @@ function startCutscene() {
 
 function playDialogueLine() {
   clearInterval(typeInterval);
-  const line   = CONFIG.dialogue.lines[dialogueIndex];
+  const lines  = selectedMode === 'salvage' ? CONFIG.dialogue.salvageLines : CONFIG.dialogue.lines;
+  const line   = lines[dialogueIndex];
   document.getElementById('dialogue-name').textContent = line.name;
   const textEl = document.getElementById('dialogue-text');
   textEl.textContent = '';
@@ -744,7 +1132,8 @@ function playDialogueLine() {
 }
 
 function advanceDialogue() {
-  const line   = CONFIG.dialogue.lines[dialogueIndex];
+  const lines  = selectedMode === 'salvage' ? CONFIG.dialogue.salvageLines : CONFIG.dialogue.lines;
+  const line   = lines[dialogueIndex];
   const textEl = document.getElementById('dialogue-text');
   if (textEl.textContent.length < line.text.length) {
     clearInterval(typeInterval);
@@ -753,18 +1142,26 @@ function advanceDialogue() {
     return;
   }
   dialogueIndex++;
-  if (dialogueIndex >= CONFIG.dialogue.lines.length) {
-    startGame();
+  if (dialogueIndex >= lines.length) {
+    showShipPicker();
   } else {
     playDialogueLine();
   }
+}
+
+function showShipPicker() {
+  clearInterval(typeInterval);
+  stopTextBlip();
+  showScreen('ship');
+  stopAllMusic();
+  playDialogueMusic();
 }
 
 document.getElementById('dialogue-box').addEventListener('click', advanceDialogue);
 document.getElementById('skip-btn').addEventListener('click', () => {
   clearInterval(typeInterval);
   stopTextBlip();
-  startGame();
+  showShipPicker();
 });
 
 const canvas = document.getElementById('game-canvas');
@@ -783,9 +1180,11 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 
 let stars = [];
-let player, bullets, enemies, asteroids;
-let score, lives, lastShot, lastSpawn, lastAsteroidSpawn;
-let playerFlashUntil, gameRunning, keys, asteroidHitEffects;
+let player, bullets, enemies, asteroids, supplyPods;
+let score, lives, lastShot, lastSpawn, lastAsteroidSpawn, lastPodSpawn;
+let playerFlashUntil, gameRunning, asteroidHitEffects;
+let keys = {};
+let salvageCollected, salvageStartedAt;
 
 function initGame() {
   player = {
@@ -794,9 +1193,12 @@ function initGame() {
     width:  CONFIG.player.width,
     height: CONFIG.player.height
   };
-  bullets = []; enemies = []; asteroids = []; asteroidHitEffects = [];
+  bullets = []; enemies = []; asteroids = []; supplyPods = []; asteroidHitEffects = [];
   score = 0; lives = CONFIG.player.startLives;
   lastShot = 0; lastSpawn = 0; lastAsteroidSpawn = 0;
+  lastPodSpawn = 0;
+  salvageCollected = 0;
+  salvageStartedAt = 0;
   playerFlashUntil = 0; gameRunning = true; keys = {};
 
   stars = [];
@@ -814,25 +1216,31 @@ function initGame() {
 function startGame() {
   resizeCanvas();
   initGame();
+  if (selectedMode === 'salvage') salvageStartedAt = performance.now();
   showScreen('game');
   playGameMusic();
   requestAnimationFrame(gameLoop);
 }
 
 window.addEventListener('keydown', (e) => {
-  keys[e.code] = true;
-  if (e.code === 'Space') e.preventDefault();
-  if (screens.cutscene.classList.contains('active') && e.code === 'Space') advanceDialogue();
+  const key = e.code || e.key || 'Unknown';
+  keys[key] = true;
+  if (key === 'Space') e.preventDefault();
+  if (screens.cutscene.classList.contains('active') && key === 'Space') advanceDialogue();
+  if (screens.ship.classList.contains('active') && (key === 'Enter' || key === 'Space')) startGame();
 });
-window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('keyup', (e) => { keys[e.code || e.key || 'Unknown'] = false; });
 
 function drawPlayerShip(x, y) {
   const now = performance.now();
   const flashing = now < playerFlashUntil;
   if (flashing) ctx.globalAlpha = now % 80 < 40 ? 0.2 : 1.0;
 
-  if (playerShipImg.complete && playerShipImg.naturalWidth > 0) {
-    ctx.drawImage(playerShipImg, x, y, CONFIG.player.width, CONFIG.player.height);
+  const shipImages = { '1': playerShipImg, '2': playerShipImg2, '3': playerShipImg3 };
+  const shipImg = shipImages[selectedShip];
+
+  if (shipImg.complete && shipImg.naturalWidth > 0) {
+    ctx.drawImage(shipImg, x, y, CONFIG.player.width, CONFIG.player.height);
   } else {
     ctx.fillStyle = flashing ? '#ff8fab' : '#f5a7c7';
     ctx.fillRect(x, y, CONFIG.player.width, CONFIG.player.height);
@@ -1038,6 +1446,82 @@ function updateAsteroids(timestamp) {
   asteroids = asteroids.filter(a => a.y - a.radius < CONFIG.canvas.height + 10);
 }
 
+function spawnSupplyPod(timestamp) {
+  const w = CONFIG.salvage.podWidth;
+  const h = CONFIG.salvage.podHeight;
+  const pad = 8;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const x = 8 + Math.random() * (CONFIG.canvas.width - w - 16);
+    const y = -h;
+    const hitsEnemy = enemies.some(e => rectsOverlap(x-pad, y-pad, w+pad*2, h+pad*2, e.x, e.y, CONFIG.enemy.width, CONFIG.enemy.height));
+    const hitsAsteroid = asteroids.some(a => circleRect(a.x, a.y, a.radius+pad, x, y, w, h));
+    if (!hitsEnemy && !hitsAsteroid) {
+      supplyPods.push({
+        x,
+        y,
+        width: w,
+        height: h,
+        floatPhase: Math.random() * Math.PI * 2,
+        floatAmount: 2.5
+      });
+      return;
+    }
+  }
+}
+
+function updateSupplyPods(timestamp) {
+  if (selectedMode !== 'salvage') return;
+  if (timestamp - lastPodSpawn > CONFIG.salvage.spawnInterval) {
+    lastPodSpawn = timestamp;
+    spawnSupplyPod(timestamp);
+  }
+  supplyPods.forEach(pod => {
+    pod.y += CONFIG.salvage.podSpeed;
+  });
+  supplyPods = supplyPods.filter(pod => pod.y < CONFIG.canvas.height + pod.height);
+}
+
+function drawSupplyPods() {
+  supplyPods.forEach(pod => {
+    if (medPackImg.complete && medPackImg.naturalWidth > 0) {
+      const floatOffset = Math.sin(performance.now() / 260 + pod.floatPhase) * pod.floatAmount;
+      ctx.save();
+      ctx.translate(pod.x + pod.width / 2 + floatOffset, pod.y + pod.height / 2);
+      ctx.rotate(Math.sin(performance.now() / 520 + pod.floatPhase) * 0.06);
+      ctx.drawImage(
+        medPackImg,
+        -pod.width / 2,
+        -pod.height / 2,
+        pod.width,
+        pod.height
+      );
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.shadowColor = '#ffcba4';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#b89cc8';
+      ctx.fillRect(pod.x, pod.y, pod.width, pod.height);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffcba4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pod.x + 1, pod.y + 1, pod.width - 2, pod.height - 2);
+      ctx.fillStyle = '#261848';
+      ctx.fillRect(pod.x + 7, pod.y + 7, pod.width - 14, pod.height - 14);
+      ctx.fillStyle = '#a8e6cf';
+      ctx.fillRect(pod.x + 15, pod.y + 10, 6, 16);
+      ctx.fillRect(pod.x + 10, pod.y + 15, 16, 6);
+      ctx.fillStyle = '#fff0f8';
+      ctx.font = '5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('POD', pod.x + pod.width / 2, pod.y + pod.height - 2);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+  });
+}
+
 function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
 }
@@ -1101,11 +1585,40 @@ function checkCollisions() {
       updateHUD(); if (lives <= 0) endGame();
     }
   }
+
+  if (selectedMode === 'salvage') {
+    for (let pi = supplyPods.length - 1; pi >= 0; pi--) {
+      const pod = supplyPods[pi];
+      if (rectsOverlap(player.x, player.y, player.width, player.height, pod.x, pod.y, pod.width, pod.height)) {
+        supplyPods.splice(pi, 1);
+        salvageCollected++;
+        score += 50;
+        updateHUD();
+        if (salvageCollected >= CONFIG.salvage.goal) endGame(true);
+      }
+    }
+  }
 }
 
 function updateHUD() {
   document.getElementById('score-display').textContent      = score;
   document.getElementById('high-score-display').textContent = Math.max(highScore, score);
+
+  const classicHud = document.getElementById('classic-hud');
+  const salvageHud = document.getElementById('salvage-hud');
+  if (selectedMode === 'salvage') {
+    classicHud.style.display = 'none';
+    salvageHud.style.display = 'flex';
+    const elapsed = performance.now() - salvageStartedAt;
+    const remaining = Math.max(0, CONFIG.salvage.durationMs - elapsed);
+    const seconds = Math.ceil(remaining / 1000);
+    document.getElementById('time-display').textContent = seconds;
+    document.getElementById('pods-display').textContent =
+      salvageCollected + ' / ' + CONFIG.salvage.goal;
+  } else {
+    classicHud.style.display = 'flex';
+    salvageHud.style.display = 'none';
+  }
 
   const livesEl = document.getElementById('lives-display');
   if (heartImg.complete && heartImg.naturalWidth > 0) {
@@ -1124,29 +1637,74 @@ function updateHUD() {
 
 function gameLoop(timestamp) {
   if (!gameRunning) return;
+
+  if (selectedMode === 'salvage') {
+    const elapsed = timestamp - salvageStartedAt;
+    if (elapsed >= CONFIG.salvage.durationMs) {
+      endGame(false);
+      return;
+    }
+    updateHUD();
+  }
+
   ctx.clearRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
   drawStars(); updateStars();
-  updatePlayer(); updateBullets(); updateEnemies(timestamp); updateAsteroids(timestamp);
+  updatePlayer(); updateBullets(); updateEnemies(timestamp); updateAsteroids(timestamp); updateSupplyPods(timestamp);
   checkCollisions();
   asteroids.forEach(drawAsteroid);
   updateAsteroidHitEffects(timestamp);
+  drawSupplyPods();
   bullets.forEach(drawBullet);
   enemies.forEach(drawEnemy);
   drawPlayerShip(player.x, player.y);
   requestAnimationFrame(gameLoop);
 }
 
-async function endGame() {
+async function endGame(won = false) {
   gameRunning = false;
   await saveHighScore(score);
+
+  if (won && selectedMode === 'salvage') {
+    document.getElementById('success-copy').textContent =
+      'All ' + CONFIG.salvage.goal + ' supply pods recovered. The outer colonies are back on the map!';
+    showScreen('success');
+    playDialogueMusic();
+    return;
+  }
+
   document.getElementById('final-score').textContent = score;
   document.getElementById('final-high').textContent  = highScore;
   showScreen('gameover');
   playTitleMusic(); /* Radar plays on the retry screen as well as the title */
 }
 
-document.getElementById('start-btn').addEventListener('click', startCutscene);
+document.getElementById('start-btn').addEventListener('click', () => startCutscene('classic'));
+document.getElementById('salvage-btn').addEventListener('click', () => startCutscene('salvage'));
 document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('success-retry-btn').addEventListener('click', startGame);
+document.getElementById('ship-launch-btn').addEventListener('click', startGame);
+
+const citationsModal = document.getElementById('citations-modal');
+document.getElementById('citations-btn').addEventListener('click', () => {
+  citationsModal.classList.add('open');
+});
+document.getElementById('citations-close').addEventListener('click', () => {
+  citationsModal.classList.remove('open');
+});
+citationsModal.addEventListener('click', (event) => {
+  if (event.target === citationsModal) citationsModal.classList.remove('open');
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') citationsModal.classList.remove('open');
+});
+
+document.querySelectorAll('.ship-choice').forEach(button => {
+  button.addEventListener('click', () => {
+    selectedShip = button.dataset.ship;
+    document.querySelectorAll('.ship-choice').forEach(choice => choice.classList.remove('selected'));
+    button.classList.add('selected');
+  });
+});
 
 loadHighScore();
 resizeCanvas();
